@@ -1,0 +1,1007 @@
+\section{Применения выпуклой оболочки и сумма Минковского}
+
+\subsection{Трюк с выпуклой оболочкой (Convex Hull Trick)}
+
+В задачах динамического программирования нередко возникают переходы вида
+\[
+    dp_i = \max_{j < i} \bigl(a_j c_i + b_i \cdot dp_j\bigr),
+\]
+где $a_j$ зависят только от предыдущего состояния $j$, а коэффициенты $c_i$ и $b_i$ фиксируются в момент вычисления $dp_i$ (либо аналогичные переходы с~минимумом вместо максимума). Прямой перебор по всем $j < i$ требует~$O(n^2)$ времени, однако задачу можно свести к~геометрическим запросам на плоскости.
+
+Соберём величины, зависящие от $j$, в~точку $P_j = (a_j, dp_j) \in \R^2$, а~коэффициенты текущего шага "--- в~вектор запроса $\vec{v}_i = (c_i, b_i)$. Тогда значение под знаком максимума записывается в~виде скалярного произведения:
+\[
+    a_j c_i + b_i \cdot dp_j = (P_j, \vec{v}_i).
+\]
+Вычисление динамики сводится к~поддержанию множества точек $S = \{P_j \mid j < i\}$ с~двумя операциями:
+\begin{enumerate}
+    \item добавить новую точку $P_i = (a_i, dp_i)$ в~множество $S$ после подсчёта~$dp_i$;
+    \item найти для заданного вектора $\vec{v}_i$ максимум скалярного произведения $\max_{P \in S} (P, \vec{v}_i)$.
+\end{enumerate}
+
+Чтобы понять, как быстро отвечать на второй запрос, рассмотрим линии уровня линейной функции $f(P) = (P, \vec{v})$ для ненулевого вектора~$\vec{v}$ (рис.~12.1). Уравнение $(P, \vec{v}) = \mathrm{const}$ задаёт семейство параллельных прямых, перпендикулярных~$\vec{v}$. При сдвиге такой прямой в~направлении вектора~$\vec{v}$ значение скалярного произведения возрастает, поэтому максимум достигается в~последней точке (или на целом ребре) множества~$S$, через которую пройдёт прямая перед тем, как весь набор $S$ окажется по одну сторону от неё. Любая внутренняя точка выпуклой оболочки $\conv(S)$ уступает по проекции на $\vec{v}$ некоторой её вершине, так что оптимум всегда достигается на одной из вершин~$\conv(S)$.
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth, scale=0.92]
+    \tikzstyle{vdot}=[circle, fill=black, inner sep=1.4pt]
+
+    \coordinate (H0) at (0.8, 0.8);
+    \coordinate (H1) at (2.6, 0.4);
+    \coordinate (H2) at (4.4, 1.3);
+    \coordinate (H3) at (4.6, 2.9);
+    \coordinate (H4) at (2.8, 3.6);
+    \coordinate (H5) at (1.0, 2.6);
+
+    \fill[NavyBlue!10] (H0) -- (H1) -- (H2) -- (H3) -- (H4) -- (H5) -- cycle;
+    \draw[thick, NavyBlue] (H0) -- (H1) -- (H2) -- (H3) -- (H4) -- (H5) -- cycle;
+
+    % Внутренние точки S
+    \node[circle, fill=gray!70, inner sep=1.3pt] at (1.8, 1.4) {};
+    \node[circle, fill=gray!70, inner sep=1.3pt] at (2.4, 2.3) {};
+    \node[circle, fill=gray!70, inner sep=1.3pt] at (3.3, 1.5) {};
+    \node[circle, fill=gray!70, inner sep=1.3pt] at (3.5, 2.5) {};
+
+    % Вершины conv(S)
+    \node[vdot, label={below left:$H_0$}] at (H0) {};
+    \node[vdot, label={below:$H_1$}] at (H1) {};
+    \node[vdot, label={below right:$H_2$}] at (H2) {};
+    \node[vdot, fill=BrickRed, label={above right:$P^* = H_3$}] at (H3) {};
+    \node[vdot, label={above:$H_4$}] at (H4) {};
+    \node[vdot, label={left:$H_5$}] at (H5) {};
+
+    % Линии уровня x + 0.6 y = const (для v = (1, 0.6))
+    \draw[dashed, gray!80] (3.38, 0.2) -- (1.40, 3.5);
+    \draw[dashed, gray!80] (4.98, 0.2) -- (3.00, 3.5);
+    \draw[thick, dashed, BrickRed] (6.04, 0.5) -- (3.94, 4.0)
+        node[above right, font=\footnotesize] {$(P, \vec{v}) = \max$};
+
+    % Вектор запроса v = (1, 0.6) и сдвиг линии уровня
+    \draw[->, very thick, BrickRed] (5.2, 1.3) -- (6.5, 2.08)
+        node[right, font=\small] {$\vec{v}$};
+    \node[above left, font=\footnotesize, color=gray!80] at (1.55, 3.55) {линии уровня};
+\end{tikzpicture}
+\par\nopagebreak\smallskip
+\small\textit{Рис. 12.1. Линии уровня линейной функции $(P, \vec{v})$ и достижение максимума на вершине $\conv(S)$.}
+\end{center}
+
+Заменим множество~$S$ его выпуклой оболочкой. Если двигаться вдоль верхней (при~$b_i > 0$) или нижней (при~$b_i < 0$) цепи оболочки "--- либо разбить замкнутую границу $\conv(S)$ на две цепи, монотонные вдоль направления, перпендикулярного~$\vec{v}$, "--- то функция $k \mapsto (P_k, \vec{v})$ на соответствующей выпуклой цепи сначала строго возрастает до оптимальной вершины $P^*$, а~затем убывает (допуская максимум из одного ребра, если $\vec{v}$ ему перпендикулярен).
+
+\begin{note}
+На всей замкнутой границе выпуклого многоугольника у~функции $(P_k, \vec{v})$ есть не только глобальный максимум, но и глобальный минимум, поэтому на циклическом массиве вершин сразу применять тернарный поиск нельзя. Достаточно либо ограничиться верхней/нижней огибающей (по знаку $b_i$), либо разбить оболочку на две цепочки по экстремальным вершинам относительно направления, ортогонального~$\vec{v}$.
+\end{note}
+
+Унимодальность на выпуклой цепочке длины $m \le n$ позволяет находить оптимум за $O(\log n)$ одним из двух способов:
+\begin{itemize}
+    \item \emph{Тернарный поиск.} На отрезке индексов $[l, r]$ вычисляются значения $(P_{m_1}, \vec{v})$ и $(P_{m_2}, \vec{v})$ в~точках деления $m_1$ и~$m_2$ на три части; сравнение этих двух значений отбрасывает треть отрезка. Наличие смежных вершин с~одинаковым скалярным произведением возможно только в~точке максимума (если вектор~$\vec{v}$ перпендикулярен ребру), так как все углы строгой выпуклой оболочки меньше $\pi$.
+    \item \emph{Бинарный поиск <<по производной>>.} Для соседних вершин $P_m$ и~$P_{m+1}$ цепочки проверяется знак разности
+    \[
+        (P_{m+1}, \vec{v}) - (P_m, \vec{v}) = (\overrightarrow{P_m P_{m+1}}, \vec{v}).
+    \]
+    До максимума это скалярное произведение положительно (функция растёт), а~после него становится неположительным (функция убывает или вышла на плоское оптимальное ребро). Обычный бинарный поиск по этому предикату находит максимум за вдвое меньшее число сравнений, чем тернарный поиск.
+\end{itemize}
+
+При использовании динамической выпуклой оболочки ответ на запрос максимума скалярного произведения занимает $O(\log n)$, а~вставка новой точки выполняется с~логарифмическими (или полилогарифмическими) затратами на один переход, что избавляет от квадратичного перебора~$O(n^2)$.
+
+\subsection{Проверка принадлежности точки многоугольнику}
+
+Пусть задан простой (без самопересечений) многоугольник $P_0 P_1 \dots P_{n-1}$ и~точка~$P$ на плоскости. Требуется определить, лежит ли точка $P$ внутри многоугольника, на его границе или снаружи.
+
+Прежде чем запускать любой из общих алгоритмов, удобно за $O(n)$ времени проверить попадание точки $P$ на границу многоугольника: перебираем все стороны $P_i P_{i+1}$ (индексы по модулю~$n$) и проверяем, лежит ли $P$ на отрезке $P_i P_{i+1}$, то есть выполняются ли условия
+\[
+    [\overrightarrow{P P_i}, \overrightarrow{P P_{i+1}}] = 0
+    \qquad \text{и} \qquad
+    (\overrightarrow{P P_i}, \overrightarrow{P P_{i+1}}) \le 0
+\]
+(для вещественных координат "--- с~учётом допуска $\varepsilon$). Если граница включается (или наоборот исключается), ответ готов сразу; далее в~общих алгоритмах можно считать, что $P$ строго не лежит на границе.
+
+\subsubsection{Выпуклый многоугольник за \texorpdfstring{$O(\log n)$}{O(log n)}}
+
+Если многоугольник выпуклый, задачу можно решить за $O(\log n)$ на один запрос после $O(n)$ предобработки (для нумерации вершин). Выберем самую левую нижнюю вершину $L = P_0$ (с~минимальной $x$-координатой, а~при равенстве "--- с~минимальной $y$-координатой) и занумеруем остальные вершины $P_1, P_2, \dots, P_{n-1}$ в~порядке обхода против часовой стрелки.
+
+Рассмотрим лучи $\overrightarrow{L P_1}, \overrightarrow{L P_2}, \dots, \overrightarrow{L P_{n-1}}$ (рис.~12.2). Поскольку многоугольник выпуклый и $L$ "--- его крайняя вершина, суммарный угол между $\overrightarrow{L P_1}$ и $\overrightarrow{L P_{n-1}}$ меньше $\pi$, а~векторы $\overrightarrow{L P_k}$ строго возрастают по полярному углу относительно~$L$.
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth, scale=0.95]
+    \tikzstyle{vdot}=[circle, fill=black, inner sep=1.4pt]
+
+    \coordinate (L) at (0.0, 1.0);
+    \coordinate (P1) at (2.2, 0.2);
+    \coordinate (P2) at (4.3, 0.9);
+    \coordinate (P3) at (5.0, 2.5);
+    \coordinate (P4) at (3.6, 3.8);
+    \coordinate (P5) at (1.3, 3.4);
+
+    \fill[NavyBlue!14] (L) -- (P2) -- (P3) -- cycle;
+    \draw[thick, NavyBlue] (L) -- (P1) -- (P2) -- (P3) -- (P4) -- (P5) -- cycle;
+
+    \draw[dashed, gray!80] (L) -- (P2);
+    \draw[dashed, gray!80] (L) -- (P3);
+    \draw[dashed, gray!80] (L) -- (P4);
+    \draw[dashed, gray!60] (P2) -- ($(L)!1.38!(P2)$);
+    \draw[dashed, gray!60] (P3) -- ($(L)!1.32!(P3)$);
+
+    \coordinate (P) at (3.25, 1.50);
+    \coordinate (Pout) at (5.75, 1.85);
+
+    \node[vdot, label={left:$L = P_0$}] at (L) {};
+    \node[vdot, label={below:$P_1$}] at (P1) {};
+    \node[vdot, label={below right:$P_k = P_2$}] at (P2) {};
+    \node[vdot, label={above right:$P_{k+1} = P_3$}] at (P3) {};
+    \node[vdot, label={above:$P_4$}] at (P4) {};
+    \node[vdot, label={above left:$P_5$}] at (P5) {};
+
+    \node[vdot, fill=OliveGreen, label={below:$P$}] at (P) {};
+    \node[vdot, fill=BrickRed, label={right:$P'$}] at (Pout) {};
+\end{tikzpicture}
+\par\nopagebreak\smallskip
+\small\textit{Рис. 12.2. Поиск сектора $\angle P_k L P_{k+1}$ бинарным поиском и проверка принадлежности треугольнику $\triangle L P_k P_{k+1}$.}
+\end{center}
+
+Алгоритм состоит из трёх шагов:
+\begin{enumerate}
+    \item Проверим, попадает ли точка $P$ внутрь общего угла $\angle P_1 L P_{n-1}$. Точка лежит в~секторе тогда и только тогда, когда поворот от $\overrightarrow{L P_1}$ к~$\overrightarrow{L P}$ неотрицательный, а~от $\overrightarrow{L P_{n-1}}$ к~$\overrightarrow{L P}$ "--- неположительный:
+    \[
+        [\overrightarrow{L P_1}, \overrightarrow{L P}] \ge 0
+        \qquad \text{и} \qquad
+        [\overrightarrow{L P_{n-1}}, \overrightarrow{L P}] \le 0.
+    \]
+    Если хотя бы одно неравенство нарушено, то $P$ лежит вне многоугольника.
+    \item Бинарным поиском по $m \in \{1, \dots, n - 1\}$ найдём два соседних луча $\overrightarrow{L P_k}$ и $\overrightarrow{L P_{k+1}}$, между которыми заключена точка~$P$: на каждом шаге знак $[\overrightarrow{L P_m}, \overrightarrow{L P}]$ показывает, лежит ли $P$ выше диагонали $L P_m$ (против часовой стрелки) или ниже неё.
+    \item Проверим, что найденная в~секторе $\angle P_k L P_{k+1}$ точка $P$ принадлежит треугольнику $\triangle L P_k P_{k+1}$, а~не ушла в~бесконечную внешнюю часть угла (как точка $P'$ на рис.~12.2). Например, можно сравнить сумму площадей трёх треугольников с~вершиной~$P$ и~площадь всего треугольника $\triangle L P_k P_{k+1}$:
+    \[
+        S_{\triangle L P_k P} + S_{\triangle P_k P_{k+1} P} + S_{\triangle P_{k+1} L P} = S_{\triangle L P_k P_{k+1}},
+    \]
+    выражая удвоенные площади как модули соответствующих векторных произведений (или эквивалентно проверить ориентацию стороны $[\overrightarrow{P_k P_{k+1}}, \overrightarrow{P_k P}] \ge 0$). Если точка не лежит в~треугольнике, сумма трёх площадей окажется строго больше~$S_{\triangle L P_k P_{k+1}}$.
+\end{enumerate}
+Заодно эта проверка (с~учётом граничных нестрогих неравенств и принадлежности крайним отрезкам $L P_1$, $L P_{n-1}$) сама отслеживает попадание точки $P$ на границу выпуклого многоугольника за те же~$O(\log n)$.
+
+\subsubsection{Невыпуклый многоугольник: подсчёт ориентированных углов}
+
+Пусть теперь многоугольник произвольный простой, и точка $P$ не лежит на его границе. Обозначим через $\varphi(A, B) \in (-\pi, \pi)$ ориентированный угол поворота от вектора $\overrightarrow{PA}$ к~вектору $\overrightarrow{PB}$ (положительный против часовой стрелки и отрицательный по часовой). В~программах на~C++ его удобно вычислять через стандартную функцию $\operatorname{atan2}$:
+\[
+    \varphi(A, B) = \operatorname{atan2}\bigl([\overrightarrow{PA}, \overrightarrow{PB}],\; (\overrightarrow{PA}, \overrightarrow{PB})\bigr).
+\]
+Поскольку $[\vec{u}, \vec{v}] = |\vec{u}||\vec{v}| \sin\varphi$ и $(\vec{u}, \vec{v}) = |\vec{u}||\vec{v}| \cos\varphi$, оба аргумента содержат один и тот же положительный множитель $|\vec{u}||\vec{v}|$, а~функция $\operatorname{atan2}$ по паре $(y, x) \propto (\sin\varphi, \cos\varphi)$ восстанавливает угол $\varphi$ сразу с~нужным знаком и квадрантом (и притом точнее, чем прямой вызов $\arcsin$ или $\arccos$).
+
+Обойдём все стороны многоугольника в~едином порядке (рис.~12.3) и сложим ориентированные углы, под которыми стороны видны из точки~$P$:
+\[
+    \Phi = \sum_{i=0}^{n-1} \operatorname{atan2}\bigl([\overrightarrow{P P_i}, \overrightarrow{P P_{i+1}}],\; (\overrightarrow{P P_i}, \overrightarrow{P P_{i+1}})\bigr).
+\]
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth, scale=0.90]
+    \tikzstyle{vdot}=[circle, fill=black, inner sep=1.4pt]
+
+    % (а) P внутри
+    \begin{scope}
+        \coordinate (A0) at (0.3, 0.4);
+        \coordinate (A1) at (4.1, 0.4);
+        \coordinate (A2) at (4.1, 3.2);
+        \coordinate (A3) at (2.8, 3.2);
+        \coordinate (A4) at (2.2, 1.7);
+        \coordinate (A5) at (1.5, 3.2);
+        \coordinate (A6) at (0.3, 3.2);
+
+        \fill[NavyBlue!12] (A0) -- (A1) -- (A2) -- (A3) -- (A4) -- (A5) -- (A6) -- cycle;
+        \draw[thick, NavyBlue] (A0) -- (A1) -- (A2) -- (A3) -- (A4) -- (A5) -- (A6) -- cycle;
+
+        \coordinate (P) at (1.5, 1.1);
+        \draw[dashed, gray!80] (P) -- (A3);
+        \draw[dashed, gray!80] (P) -- (A4);
+        \draw[dashed, gray!80] (P) -- (A5);
+
+        \pic[draw, ->, thick, OliveGreen, angle radius=0.95cm, angle eccentricity=1.22, "$\scriptstyle +$"] {angle = A1--P--A2};
+        \pic[draw, <-, thick, BrickRed, angle radius=1.28cm, angle eccentricity=1.18, "$\scriptstyle -$"] {angle = A4--P--A3};
+        \pic[draw, ->, thick, OliveGreen, angle radius=1.10cm, angle eccentricity=1.22, "$\scriptstyle +$"] {angle = A4--P--A5};
+
+        \draw[dashed, gray!60] (P) -- (A1);
+        \draw[dashed, gray!60] (P) -- (A2);
+
+        \node[vdot, label={below left:$P$}] at (P) {};
+        \node[vdot] at (A3) {};
+        \node[vdot] at (A4) {};
+        \node[vdot] at (A5) {};
+        \node[font=\footnotesize] at (2.2, -0.35) {(а) $P$ внутри: $\Phi = \pm 2\pi$};
+    \end{scope}
+
+    % (б) Q снаружи
+    \begin{scope}[shift={(5.8, 0)}]
+        \coordinate (B0) at (0.3, 0.4);
+        \coordinate (B1) at (3.6, 0.4);
+        \coordinate (B2) at (3.6, 3.2);
+        \coordinate (B3) at (2.5, 3.2);
+        \coordinate (B4) at (2.0, 1.7);
+        \coordinate (B5) at (1.4, 3.2);
+        \coordinate (B6) at (0.3, 3.2);
+
+        \fill[NavyBlue!12] (B0) -- (B1) -- (B2) -- (B3) -- (B4) -- (B5) -- (B6) -- cycle;
+        \draw[thick, NavyBlue] (B0) -- (B1) -- (B2) -- (B3) -- (B4) -- (B5) -- (B6) -- cycle;
+
+        \coordinate (Q) at (4.9, 1.8);
+        \draw[dashed, gray!75] (Q) -- (B1);
+        \draw[dashed, gray!75] (Q) -- (B2);
+        \draw[dashed, gray!75] (Q) -- (B6);
+        \draw[dashed, gray!75] (Q) -- (B0);
+
+        \pic[draw, <-, thick, BrickRed, angle radius=0.85cm, angle eccentricity=1.25, "$\scriptstyle -$"] {angle = B2--Q--B1};
+        \pic[draw, ->, thick, OliveGreen, angle radius=1.25cm, angle eccentricity=1.18, "$\scriptstyle +$"] {angle = B6--Q--B0};
+
+        \node[vdot, label={right:$Q$}] at (Q) {};
+        \node[font=\footnotesize] at (2.4, -0.35) {(б) $Q$ снаружи: $\Phi = 0$};
+    \end{scope}
+\end{tikzpicture}
+\par\nopagebreak\smallskip
+\small\textit{Рис. 12.3. Сумма ориентированных углов: при обходе границы из внутренней точки взгляд совершает полный оборот, а~из внешней "--- возвращается назад.}
+\end{center}
+
+\begin{proposition}[критерий суммы углов, без доказательства]
+Пусть $P$ не лежит на границе простого замкнутого многоугольника. Тогда:
+\begin{itemize}
+    \item если $P$ лежит снаружи многоугольника, то $\Phi = 0$;
+    \item если $P$ лежит внутри многоугольника, то $\Phi = +2\pi$ (при обходе против часовой стрелки) или $\Phi = -2\pi$ (при обходе по часовой стрелке).
+\end{itemize}
+\end{proposition}
+
+Наглядная интуиция ясна: наблюдатель снаружи многоугольника поворачивает голову сначала в~одну сторону, а~на обратной части границы ровно настолько же обратно, поэтому суммарный поворот равен нулю; наблюдатель внутри окружён границей со всех сторон и совершает полный оборот на $\pm 2\pi$. Строгое топологическое обоснование подобных утверждений опирается на теорему Жордана (К.~Жордан, 1887), согласно которой любая простая замкнутая кривая на плоскости делит её на ограниченную внутреннюю область и неограниченную внешнюю.
+
+У~этого подхода есть два практических минуса: во-первых, многократные вызовы функции $\operatorname{atan2}$ заметно медленнее целочисленной арифметики; во-вторых, вычисления ведутся в~числах с~плавающей точкой и накапливают погрешность, так что $\Phi$ сравнивают с~нулём с~допуском (например, $|\Phi| > \pi$, поскольку погрешность в~здравых пределах не способна превратить~$0$ в~$2\pi$).
+
+\subsubsection{Метод трассировки луча}
+
+Избавиться от тригонометрии и вещественной арифметики позволяет \emph{метод трассировки луча}. Идея проста: выпустим из точки $P$ произвольный луч и посчитаем, сколько раз он пересекает границу многоугольника. Поскольку на бесконечности мы заведомо находимся снаружи, а~каждое сквозное пересечение стороны инвертирует состояние <<внутри/снаружи>>, точка $P$ лежит внутри тогда и только тогда, когда число пересечений нечётно.
+
+Главная сложность возникает, если луч проходит точно через вершину многоугольника или вдоль стороны: непонятно, считать ли такое касание за смену состояния или проигнорировать. Рассмотрим три способа обойти эту трудность.
+
+\paragraph{1. Случайный луч.}
+Выберем направление луча случайно из $[0, 2\pi)$. Каждая из $n$ вершин запрещает ровно одно направление из точки~$P$, а~всего направлений континуум, так что с~вероятностью~$1$ луч не заденет ни одной вершины. Метод работает, но даже при целых исходных координатах приходится иметь дело с~тригонометрией, неточностью типа \texttt{double} и кодом проверки пересечения отрезка и луча.
+
+\paragraph{2. Целочисленный луч.}
+Пусть координаты всех вершин и точки $P$ целые. Сдвигом можно поместить все рассматриваемые точки в~квадрат $[0, C] \times [0, C]$ первого квадранта. Выпустим из точки $P = (x_P, y_P)$ луч в~направлении вектора $\vec{v} = (C + 1, 1)$ (рис.~12.4а). Любая вершина $Q \neq P$, попавшая на этот луч, удовлетворяла бы равенству $\overrightarrow{PQ} = t (C + 1, 1)$ при $t > 0$. Так как $Q_y - P_y$ "--- положительное целое число, пришлось бы взять $t = Q_y - P_y \ge 1$, откуда $Q_x - P_x = t(C + 1) \ge C + 1$, что невозможно внутри квадрата $[0, C] \times [0, C]$. Луч гарантированно обходит все вершины, а~проверка пересечений выполняется полностью в~целых числах (при условии, что произведения порядка $C^2$ помещаются в~выбранный целый тип).
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth, scale=0.90]
+    \tikzstyle{vdot}=[circle, fill=black, inner sep=1.4pt]
+
+    % (а) целочисленный луч
+    \begin{scope}
+        \draw[step=0.85, gray!25, thin] (0, 0) grid (3.4, 3.4);
+        \draw[thick, gray!70] (0, 0) rectangle (3.4, 3.4);
+        \node[below left, font=\footnotesize] at (0, 0) {$(0,0)$};
+        \node[above right, font=\footnotesize] at (3.4, 3.4) {$(C, C)$};
+
+        \coordinate (P) at (0.85, 0.85);
+        \draw[dashed, gray!80] (0.85, 1.70) -- (3.85, 1.70);
+        \node[above, font=\footnotesize, color=gray!80!black] at (2.15, 1.70) {$y = P_y + 1$};
+        \draw[->, very thick, NavyBlue] (P) -- (4.15, 1.51)
+            node[right, font=\footnotesize] {$\vec{v} = (C+1, 1)$};
+
+        \node[vdot, label={below left:$P$}] at (P) {};
+        \node[font=\footnotesize] at (1.9, -0.82) {(а) целочисленный луч};
+    \end{scope}
+
+    % (б) горизонтальный луч
+    \begin{scope}[shift={(7.2, 0.2)}]
+        \coordinate (P) at (1.8, 1.4);
+        \coordinate (A) at (3.3, 0.3);
+        \coordinate (B) at (4.4, 2.7);
+        \coordinate (Ap) at (0.2, 0.4);
+        \coordinate (Bp) at (0.9, 2.6);
+
+        \draw[->, very thick, NavyBlue] (P) -- (4.8, 1.4)
+            node[right, font=\footnotesize] {луч};
+
+        \draw[thick, OliveGreen] (A) -- (B);
+        \draw[dashed, OliveGreen!80] (P) -- (A);
+        \draw[dashed, OliveGreen!80] (P) -- (B);
+
+        \draw[thick, BrickRed] (Ap) -- (Bp);
+        \draw[dashed, BrickRed!80] (P) -- (Ap);
+        \draw[dashed, BrickRed!80] (P) -- (Bp);
+
+        \node[vdot, label={below:$P$}] at (P) {};
+        \node[vdot, label={below:$A$}] at (A) {};
+        \node[vdot, label={above:$B$}] at (B) {};
+        \node[vdot, label={below:$A'$}] at (Ap) {};
+        \node[vdot, label={above:$B'$}] at (Bp) {};
+
+        \node[font=\footnotesize, color=OliveGreen] at (4.15, 3.52) {$[\overrightarrow{PA}, \overrightarrow{PB}] > 0$};
+        \node[font=\footnotesize, color=BrickRed] at (0.55, 3.52) {$[\overrightarrow{PA'}, \overrightarrow{PB'}] < 0$};
+        \node[font=\footnotesize] at (2.2, -1.02) {(б) горизонтальный луч вправо};
+    \end{scope}
+\end{tikzpicture}
+\par\nopagebreak\smallskip
+\small\textit{Рис. 12.4. Целочисленный луч $\vec{v} = (C+1, 1)$ и~определение пересечения с~горизонтальным лучом через знак векторного произведения.}
+\end{center}
+
+\paragraph{3. Горизонтальный луч вправо.}
+Самая короткая и при этом точная реализация использует горизонтальный луч, направленный строго вправо из точки~$P$. Перебираем все стороны многоугольника. Для очередной стороны обозначим её концы $A$ и $B$ так, чтобы $A_y \le B_y$ (если $A_y > B_y$, меняем $A$ и $B$ местами). Считаем, что пересечение с~этой стороной произошло тогда и только тогда, когда одновременно выполнены два условия:
+\begin{enumerate}
+    \item \emph{полуоткрытый интервал по ординате:} $A_y \le P_y < B_y$ (иначе говоря, стороны с $A_y > P_y$ или $B_y \le P_y$ пропускаются; в~частности, все горизонтальные стороны с $A_y = B_y$ отбрасываются сразу);
+    \item \emph{пересечение справа от~$P$:} $[\overrightarrow{PA}, \overrightarrow{PB}] > 0$.
+\end{enumerate}
+
+Почему второе условие выделяет именно отрезки правее~$P$? После выполнения первого условия имеем $A_y \le P_y < B_y$, то есть $B_y - A_y > 0$. Абсцисса точки пересечения прямой $AB$ с~горизонталью $y = P_y$ равна
+\[
+    x^* = A_x + \frac{P_y - A_y}{B_y - A_y}(B_x - A_x)
+        = P_x + \frac{[\overrightarrow{PA}, \overrightarrow{PB}]}{B_y - A_y},
+\]
+поэтому $x^* > P_x$ равносильно $[\overrightarrow{PA}, \overrightarrow{PB}] > 0$ (геометрически: при движении от нижней точки $A$ к~верхней точке $B$ правее $P$ поворот от $\overrightarrow{PA}$ к~$\overrightarrow{PB}$ происходит против часовой стрелки, а~левее $P$ "--- по часовой; см.~рис.~12.4б).
+
+Разберём, почему полуоткрытое условие $A_y \le P_y < B_y$ корректно учитывает проход луча через вершины и горизонтальные стороны правее~$P$ (напомним, случай $P$ на самой границе уже обработан заранее). На рисунке~12.5 собраны все шесть локальных конфигураций:
+\begin{itemize}
+    \item \emph{Луч проходит через вершину~$V$} ($V_y = P_y$, $V_x > P_x$, смежные стороны не горизонтальны):
+    \begin{enumerate}
+        \item Одна сторона уходит вверх, другая вниз: чётность меняется ($1$). Верхняя сторона ($V_y \le P_y < B_y$) даёт вклад~$+1$; нижняя имеет $B_y = V_y = P_y$ и~пропускается ($+0$). Итого $1 \equiv 1 \pmod 2$.
+        \item Обе стороны уходят вверх: истинная чётность не меняется ($0$). Обе стороны имеют $V$ нижним концом и дают по~$+1$. Итого $1 + 1 = 2 \equiv 0 \pmod 2$.
+        \item Обе стороны уходят вниз: истинная чётность не меняется ($0$). Обе имеют $V$ верхним концом и пропускаются. Итого $0$.
+    \end{enumerate}
+    \item \emph{Горизонтальная сторона $UV$ целиком лежит на луче} ($U_y = V_y = P_y$, справа от $P$): сама сторона $UV$ пропускается, так как $U_y = V_y = P_y$, а~примыкающие к~$U$ и~$V$ негоризонтальные стороны дают:
+    \begin{enumerate}
+        \setcounter{enumi}{3}
+        \item На концах стороны смотрят в~разные стороны (<<ступенька>>): принадлежность меняется ($1$); вклад даёт ровно одна из смежных сторон ($+1$).
+        \item Оба конца уходят вверх (<<чаша>>, независимо от того, находится ли внутренность многоугольника внутри чаши или снаружи неё): принадлежность в~итоге не меняется ($0$); обе смежные стороны учитываются, суммарный вклад $1 + 1 = 2 \equiv 0 \pmod 2$.
+        \item Оба конца уходят вниз (<<крышка>>): принадлежность не меняется ($0$); обе смежные стороны игнорируются, вклад~$0$.
+    \end{enumerate}
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth, scale=0.88]
+    \tikzstyle{vdot}=[circle, fill=black, inner sep=1.3pt]
+
+    % 1. Вершина: вверх и вниз
+    \begin{scope}[shift={(0, 0)}]
+        \fill[NavyBlue!12] (0.5, 2.0) -- (1.8, 1.1) -- (0.7, 0.2) -- (0.2, 0.2) -- (0.2, 2.0) -- cycle;
+        \draw[thick, NavyBlue] (0.5, 2.0) -- (1.8, 1.1) -- (0.7, 0.2);
+        \draw[->, dashed, gray!90] (-0.1, 1.1) -- (3.0, 1.1);
+        \node[vdot, label={above left:$P$}] at (0.05, 1.1) {};
+        \node[vdot, label={above right:$V$}] at (1.8, 1.1) {};
+        \node[font=\scriptsize, color=OliveGreen] at (1.5, 1.78) {$+1$};
+        \node[font=\scriptsize, color=BrickRed] at (1.5, 0.42) {$+0$};
+        \node[font=\scriptsize] at (1.45, -0.25) {ист.: $1$, алг.: $1$};
+    \end{scope}
+
+    % 2. Вершина: оба вверх
+    \begin{scope}[shift={(4.2, 0)}]
+        \fill[NavyBlue!12] (0.6, 2.0) -- (1.6, 1.1) -- (2.5, 2.0) -- cycle;
+        \draw[thick, NavyBlue] (0.6, 2.0) -- (1.6, 1.1) -- (2.5, 2.0);
+        \draw[->, dashed, gray!90] (-0.1, 1.1) -- (3.0, 1.1);
+        \node[vdot, label={above left:$P$}] at (0.05, 1.1) {};
+        \node[vdot, label={below:$V$}] at (1.6, 1.1) {};
+        \node[font=\scriptsize, color=OliveGreen] at (0.62, 1.55) {$+1$};
+        \node[font=\scriptsize, color=OliveGreen] at (2.55, 1.55) {$+1$};
+        \node[font=\scriptsize] at (1.45, -0.25) {ист.: $0$, алг.: $2$};
+    \end{scope}
+
+    % 3. Вершина: оба вниз
+    \begin{scope}[shift={(8.4, 0)}]
+        \fill[NavyBlue!12] (0.6, 0.2) -- (1.6, 1.1) -- (2.5, 0.2) -- cycle;
+        \draw[thick, NavyBlue] (0.6, 0.2) -- (1.6, 1.1) -- (2.5, 0.2);
+        \draw[->, dashed, gray!90] (-0.1, 1.1) -- (3.0, 1.1);
+        \node[vdot, label={above left:$P$}] at (0.05, 1.1) {};
+        \node[vdot, label={above:$V$}] at (1.6, 1.1) {};
+        \node[font=\scriptsize, color=BrickRed] at (0.78, 0.65) {$+0$};
+        \node[font=\scriptsize, color=BrickRed] at (2.40, 0.65) {$+0$};
+        \node[font=\scriptsize] at (1.45, -0.25) {ист.: $0$, алг.: $0$};
+    \end{scope}
+
+    % 4. Горизонтальная сторона: ступенька
+    \begin{scope}[shift={(0, -3.2)}]
+        \fill[NavyBlue!12] (0.8, 2.0) -- (1.1, 1.1) -- (2.2, 1.1) -- (2.5, 0.2) -- (0.2, 0.2) -- (0.2, 2.0) -- cycle;
+        \draw[thick, NavyBlue] (0.8, 2.0) -- (1.1, 1.1) -- (2.2, 1.1) -- (2.5, 0.2);
+        \draw[->, dashed, gray!90] (-0.1, 1.1) -- (3.1, 1.1);
+        \node[vdot, label={above left:$P$}] at (0.05, 1.1) {};
+        \node[vdot, label={below left:$U$}] at (1.1, 1.1) {};
+        \node[vdot, label={above right:$V$}] at (2.2, 1.1) {};
+        \node[font=\scriptsize, color=OliveGreen] at (1.28, 1.65) {$+1$};
+        \node[font=\scriptsize, color=BrickRed] at (2.68, 0.60) {$+0$};
+        \node[font=\scriptsize] at (1.5, -0.25) {ист.: $1$, алг.: $1$};
+    \end{scope}
+
+    % 5. Горизонтальная сторона: оба вверх
+    \begin{scope}[shift={(4.2, -3.2)}]
+        \fill[NavyBlue!12] (0.7, 2.0) -- (1.1, 1.1) -- (2.1, 1.1) -- (2.5, 2.0) -- cycle;
+        \draw[thick, NavyBlue] (0.7, 2.0) -- (1.1, 1.1) -- (2.1, 1.1) -- (2.5, 2.0);
+        \draw[->, dashed, gray!90] (-0.1, 1.1) -- (3.1, 1.1);
+        \node[vdot, label={above left:$P$}] at (0.05, 1.1) {};
+        \node[vdot, label={below:$U$}] at (1.1, 1.1) {};
+        \node[vdot, label={below:$V$}] at (2.1, 1.1) {};
+        \node[font=\scriptsize, color=OliveGreen] at (0.62, 1.55) {$+1$};
+        \node[font=\scriptsize, color=OliveGreen] at (2.58, 1.55) {$+1$};
+        \node[font=\scriptsize] at (1.5, -0.25) {ист.: $0$, алг.: $2$};
+    \end{scope}
+
+    % 6. Горизонтальная сторона: оба вниз
+    \begin{scope}[shift={(8.4, -3.2)}]
+        \fill[NavyBlue!12] (0.7, 0.2) -- (1.1, 1.1) -- (2.1, 1.1) -- (2.5, 0.2) -- cycle;
+        \draw[thick, NavyBlue] (0.7, 0.2) -- (1.1, 1.1) -- (2.1, 1.1) -- (2.5, 0.2);
+        \draw[->, dashed, gray!90] (-0.1, 1.1) -- (3.1, 1.1);
+        \node[vdot, label={above left:$P$}] at (0.05, 1.1) {};
+        \node[vdot, label={above:$U$}] at (1.1, 1.1) {};
+        \node[vdot, label={above:$V$}] at (2.1, 1.1) {};
+        \node[font=\scriptsize, color=BrickRed] at (0.62, 0.65) {$+0$};
+        \node[font=\scriptsize, color=BrickRed] at (2.58, 0.65) {$+0$};
+        \node[font=\scriptsize] at (1.5, -0.25) {ист.: $0$, алг.: $0$};
+    \end{scope}
+\end{tikzpicture}
+\par\nopagebreak\smallskip
+\small\textit{Рис. 12.5. Шесть граничных конфигураций горизонтального луча: полуоткрытое условие $A_y \le P_y < B_y$ во всех случаях сохраняет верную чётность.}
+\end{center}
+
+\begin{note}
+Даже при работе с~типом \texttt{double} (после предварительной $\varepsilon$-проверки принадлежности границе) условие \texttt{a.y <= p.y \&\& p.y < b.y} в~цикле необходимо записывать именно точными операторами \texttt{<=} и~\texttt{<}, без добавления $\varepsilon$-поправок. Если $P_y$ совпало с~$V_y$, обе смежные стороны увидят одно и то же сравнение \texttt{p.y < V.y}, поэтому их вклады останутся согласованными; а~при целочисленных координатах весь алгоритм выполняется абсолютно без вещественных чисел и погрешностей за~$O(n)$.
+\end{note}
+
+\begin{lstlisting}[caption={Проверка принадлежности точки простому многоугольнику горизонтальным лучом}]
+bool onSegment(const Point& p, const Point& a, const Point& b) {
+    return std::abs(cross(a - p, b - p)) <= EPS * std::hypot(b.x - a.x, b.y - a.y)
+        && dot(a - p, b - p) <= EPS;
+}
+
+bool isPointInPolygon(const Point& p, const std::vector<Point>& poly) {
+    int n = static_cast<int>(poly.size());
+    bool inside = false;
+    for (int i = 0; i < n; ++i) {
+        Point a = poly[i];
+        Point b = poly[(i + 1) % n];
+        // Если точка лежит на границе, считаем её принадлежащей многоугольнику
+        if (onSegment(p, a, b)) {
+            return true;
+        }
+        if (a.y > b.y) {
+            std::swap(a, b);
+        }
+        // Полуоткрытый интервал $a_y \le p_y < b_y$ и пересечение строго справа от $P$
+        if (a.y <= p.y && p.y < b.y && cross(a - p, b - p) > 0) {
+            inside = !inside;
+        }
+    }
+    return inside;
+}
+\end{lstlisting}
+
+\subsection{Поиск диаметра множества точек}
+
+\begin{definition}
+\emph{Диаметром} конечного множества точек $S \subset \R^2$ называется максимальное евклидово расстояние между двумя точками этого множества:
+\[
+    \diam(S) = \max_{P, Q \in S} |PQ| = \max_{P, Q \in S} \dist(P, Q).
+\]
+\end{definition}
+
+Противоположная задача "--- поиск пары ближайших точек множества~$S$ "--- здесь не рассматривается; сосредоточимся на поиске самых удалённых точек, который также выполняется за~$O(n \log n)$ с~помощью выпуклой оболочки.
+
+\begin{lemma}[редукция к вершинам выпуклой оболочки]
+Для любого конечного множества $S \subset \R^2$ ($|S| \ge 2$) диаметр достигается на паре вершин его выпуклой оболочки $\conv(S)$.
+\end{lemma}
+
+\begin{proof}
+Пусть максимум расстояния среди всех пар точек из $\conv(S)$ достигается на паре $P, Q \in \conv(S)$. Предположим, что точка~$Q$ не является вершиной $\conv(S)$. Продолжим отрезок $PQ$ за точку~$Q$ до пересечения с~границей $\conv(S)$ в~точке~$Q'$, принадлежащей некоторому ребру $AB$ оболочки. Тогда $|PQ'| \ge |PQ|$ (причём неравенство строгое, если $Q \neq Q'$). В~треугольнике или развёрнутом угле $\angle P Q' A + \angle P Q' B = \pi$, поэтому хотя бы один из углов $\angle P Q' A$ или $\angle P Q' B$ не меньше $\pi/2$. Сдвигая $Q'$ к~соответствующему концу $A$ или~$B$, получаем точку~$Q^* \in \{A, B\}$, для которой $|P Q^*| > |P Q'| \ge |PQ|$, что противоречит максимальности пары $(P, Q)$. Значит, $Q$ "--- вершина $\conv(S)$, а~по симметрии и~$P$ тоже является вершиной~$\conv(S)$.
+\end{proof}
+
+Таким образом, первым шагом строим выпуклую оболочку $\conv(S)$ (с~удалением лишних точек на сторонах) за $O(n \log n)$, после чего все внутренние точки $S$ можно отбросить и работать только с~выпуклым многоугольником $H_0 H_1 \dots H_{m-1}$, упорядоченным против часовой стрелки.
+
+\begin{lemma}[об опорной полосе]
+Пусть $PQ$ "--- диаметр выпуклого многоугольника~$M$. Проведём через точки $P$ и~$Q$ прямые $\ell_P$ и~$\ell_Q$, перпендикулярные отрезку~$PQ$. Тогда весь многоугольник $M$ целиком заключён в~замкнутой полосе между $\ell_P$ и~$\ell_Q$.
+\end{lemma}
+
+\begin{proof}
+Предположим противное: нашлась точка $R \in M$, лежащая строго вне полосы, например по ту сторону от $\ell_Q$, где нет~$P$ (рис.~12.6). Тогда в~$\triangle PQR$ угол при вершине~$Q$ тупой ($\angle PQR > \pi/2$), а~значит, противолежащая сторона длиннее прилежащей: $|PR| > |PQ|$. Это противоречит тому, что $PQ$ "--- диаметр многоугольника~$M$.
+\end{proof}
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth, scale=0.92]
+    \tikzstyle{vdot}=[circle, fill=black, inner sep=1.4pt]
+
+    % Полоса между l_P и l_Q (перпендикулярно горизонтальному диаметру P--Q)
+    \fill[gray!10] (0.5, -0.3) rectangle (4.7, 3.6);
+    \draw[thick, gray!80] (0.5, -0.3) -- (0.5, 3.6) node[above, font=\small] {$\ell_P$};
+    \draw[thick, gray!80] (4.7, -0.3) -- (4.7, 3.6) node[above, font=\small] {$\ell_Q$};
+
+    \coordinate (P) at (0.5, 1.5);
+    \coordinate (Q) at (4.7, 1.5);
+    \coordinate (A) at (1.5, 0.3);
+    \coordinate (B) at (3.6, 0.4);
+    \coordinate (C) at (3.8, 3.0);
+    \coordinate (D) at (1.7, 3.1);
+
+    \fill[NavyBlue!12] (P) -- (A) -- (B) -- (Q) -- (C) -- (D) -- cycle;
+    \draw[thick, NavyBlue] (P) -- (A) -- (B) -- (Q) -- (C) -- (D) -- cycle;
+
+    \draw[very thick, BrickRed] (P) -- (Q);
+
+    % Прямые углы у P и Q
+    \draw (0.5, 1.75) -- (0.75, 1.75) -- (0.75, 1.5);
+    \draw (4.7, 1.75) -- (4.45, 1.75) -- (4.45, 1.5);
+
+    % Запрещённая точка R вне полосы
+    \coordinate (R) at (5.8, 2.4);
+    \draw[dashed, gray!90] (P) -- (R) -- (Q);
+    \node[vdot, fill=gray!80, label={right:$R$}] at (R) {};
+
+    \node[vdot, fill=BrickRed, label={left:$P$}] at (P) {};
+    \node[vdot, fill=BrickRed, label={below right:$Q$}] at (Q) {};
+\end{tikzpicture}
+\par\nopagebreak\smallskip
+\small\textit{Рис. 12.6. Опорная полоса, перпендикулярная диаметру $PQ$: точка $R$ за пределами полосы образовала бы тупой угол $\angle PQR > \pi/2$ и $|PR| > |PQ|$.}
+\end{center}
+
+Прямые, касающиеся выпуклого многоугольника так, что весь многоугольник лежит в~одной замкнутой полуплоскости от каждой из них, называют \emph{опорными прямыми}, а~пару точек $(P, Q)$, через которые проходят параллельные опорные прямые, "--- \emph{противолежащей} (или опорной). По только что доказанной лемме диаметр обязательно входит в~число противолежащих пар вершин. Перебрать все такие пары за $O(m)$ позволяет \emph{метод вращающихся калиперов} (предложен М.~Шеймосом в~1978~г., название \emph{rotating calipers} введено Г.~Туссеном в~1983~г.).
+
+\paragraph{Идея и реализация алгоритма за $O(m)$.}
+Представим пару параллельных противоположно направленных опорных лучей $\vec{\ell}_i$ и $\vec{\ell}_j$, приложенных к~вершинам $H_i$ и~$H_j$, так что многоугольник лежит слева от каждого из этих лучей (рис.~12.7а). Начнём с~вертикального положения: $H_{i_0}$ "--- самая левая нижняя вершина (луч $\vec{\ell}_{i_0}$ направлен вниз), $H_{j_0}$ "--- самая правая верхняя вершина (луч $\vec{\ell}_{j_0}$ направлен вверх).
+
+Будем синхронно вращать оба опорных луча против часовой стрелки. Пока ни один из лучей не лёг на очередное ребро многоугольника, опорные вершины $H_i$ и~$H_j$ не меняются. Переключение происходит в~момент, когда меньший из углов между $\vec{\ell}_i$ и~выходящим ребром $\vec{u} = \overrightarrow{H_i H_{i+1}}$ (обозначим этот угол $\alpha \in [0, \pi)$) либо между $\vec{\ell}_j$ и~ребром $\vec{v} = \overrightarrow{H_j H_{j+1}}$ (угол $\beta \in [0, \pi)$) обнуляется:
+\begin{itemize}
+    \item если $\alpha < \beta$, первым совпадёт со стороной луч при $H_i$, поэтому мы переходим к~следующей вершине $i \leftarrow (i + 1) \bmod m$;
+    \item если $\alpha > \beta$, переходим к~$j \leftarrow (j + 1) \bmod m$.
+\end{itemize}
+
+Чтобы не вычислять углы через тригонометрию, заметим, что $\vec{\ell}_j = -\vec{\ell}_i$, поэтому ориентированный угол от вектора $\vec{u}$ к~вектору $\vec{v}$ равен $\pi + \beta - \alpha$ по модулю $2\pi$ (рис.~12.7б). Значит,
+\[
+    [\vec{u}, \vec{v}] = |\vec{u}||\vec{v}| \sin(\pi + \beta - \alpha) = -|\vec{u}||\vec{v}| \sin(\beta - \alpha).
+\]
+Поскольку $\alpha, \beta \in [0, \pi)$, разность $\beta - \alpha$ лежит в~$(-\pi, \pi)$, откуда:
+\[
+    \alpha < \beta \iff \beta - \alpha > 0 \iff [\vec{u}, \vec{v}] < 0.
+\]
+Таким образом, для выбора шага достаточно проверить знак одного векторного произведения: если $[\vec{u}, \vec{v}] < 0$, сдвигаем указатель~$i$, иначе сдвигаем~$j$. Продолжая цикл, пока пара $(i, j)$ не вернётся в~$(i_0, j_0)$, мы совершим полный оборот на $2\pi$ и сделаем суммарно $2m$ шагов.
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth, scale=0.90]
+    \tikzstyle{vdot}=[circle, fill=black, inner sep=1.4pt]
+
+    % (а) калиперы на многоугольнике
+    \begin{scope}
+        \coordinate (A) at (0.8, 1.9);
+        \coordinate (A1) at (1.5, 0.5);
+        \coordinate (C1) at (3.6, 0.6);
+        \coordinate (B) at (4.4, 2.0);
+        \coordinate (B1) at (3.0, 3.3);
+        \coordinate (C2) at (1.2, 3.0);
+
+        \fill[NavyBlue!10] (A) -- (A1) -- (C1) -- (B) -- (B1) -- (C2) -- cycle;
+        \draw[thick, NavyBlue] (A) -- (A1) -- (C1) -- (B) -- (B1) -- (C2) -- cycle;
+
+        % Опорные лучи (вниз от A, вверх от B)
+        \draw[->, dashed, gray!90] (A) -- (0.8, 0.15) node[left, font=\footnotesize] {$\vec{\ell}_i$};
+        \draw[->, dashed, gray!90] (B) -- (4.4, 3.6) node[above, font=\footnotesize] {$\vec{\ell}_j$};
+
+        % Векторы u и v
+        \draw[->, very thick, BrickRed] (A) -- (A1);
+        \draw[->, very thick, OliveGreen] (B) -- (B1);
+        \node[font=\small, color=BrickRed] at (1.42, 1.28) {$\vec{u}$};
+        \node[font=\small, color=OliveGreen] at (3.45, 2.50) {$\vec{v}$};
+
+        \coordinate (Ldown) at (0.8, 0.1);
+        \coordinate (Lup) at (4.4, 3.6);
+        \pic[draw, ->, BrickRed, angle radius=0.65cm, angle eccentricity=1.32, "$\scriptstyle \alpha$"] {angle = Ldown--A--A1};
+        \pic[draw, ->, OliveGreen, angle radius=0.58cm, angle eccentricity=1.35, "$\scriptstyle \beta$"] {angle = Lup--B--B1};
+
+        \node[vdot, label={left:$H_i$}] at (A) {};
+        \node[vdot, label={right:$H_{i+1}$}] at (A1) {};
+        \node[vdot, label={right:$H_j$}] at (B) {};
+        \node[vdot, label={above:$H_{j+1}$}] at (B1) {};
+
+        \node[font=\footnotesize] at (2.5, -0.60) {(а) углы поворота $\alpha < \beta$};
+    \end{scope}
+
+    % (б) вставка с общим началом
+    \begin{scope}[shift={(7.5, 1.9)}]
+        \coordinate (O) at (0, 0);
+        \coordinate (D) at (0, -1.7);
+        \coordinate (U) at (0.85, -1.7);
+        \coordinate (Up) at (0, 1.7);
+        \coordinate (V) at (-1.55, 1.3);
+
+        \draw[->, dashed, gray!80] (O) -- (D) node[below, font=\footnotesize] {$\vec{\ell}_i$};
+        \draw[->, dashed, gray!80] (O) -- (Up) node[above, font=\footnotesize] {$\vec{\ell}_j = -\vec{\ell}_i$};
+        \draw[->, very thick, BrickRed] (O) -- (U) node[below right, font=\small] {$\vec{u}$};
+        \draw[->, very thick, OliveGreen] (O) -- (V) node[above left, font=\small] {$\vec{v}$};
+
+        \pic[draw, ->, BrickRed, angle radius=0.65cm, angle eccentricity=1.35, "$\scriptstyle \alpha$"] {angle = D--O--U};
+        \pic[draw, ->, OliveGreen, angle radius=0.60cm, angle eccentricity=1.35, "$\scriptstyle \beta$"] {angle = Up--O--V};
+
+        \node[vdot] at (O) {};
+        \node[font=\footnotesize] at (0.0, -2.50) {(б) от одной точки: $[\vec{u}, \vec{v}] < 0$};
+    \end{scope}
+\end{tikzpicture}
+\par\nopagebreak\smallskip
+\small\textit{Рис. 12.7. Сравнение углов поворота в~методе вращающихся калиперов с~помощью знака $[\vec{u}, \vec{v}]$.}
+\end{center}
+
+\paragraph{Случай параллельных сторон.}
+Особого внимания требует ситуация, когда две противоположные стороны многоугольника $AB$ и $CD$ параллельны (то есть $\alpha = \beta$ и~$[\vec{u}, \vec{v}] = 0$; рис.~12.8). Тогда противолежащими являются сразу четыре пары вершин: $(A, C)$, $(A, D)$, $(B, C)$ и~$(B, D)$, однако правило <<иначе переходим к~$j + 1$>> переберёт только три из них (обе диагонали $AC$, $BD$ и одну из боковых сторон, пропуская вторую боковую сторону $AD$ или $BC$). Следующая лемма гарантирует, что диаметр при этом не потеряется.
+
+\begin{lemma}[о диагоналях трапеции]
+Пусть $ABCD$ "--- невырожденный выпуклый четырёхугольник с~параллельными сторонами $AB \parallel CD$ (вершины перечислены вдоль границы в~порядке $A, B, C, D$). Тогда максимум из длин его диагоналей строго больше максимума из длин боковых сторон:
+\[
+    \max(|AC|, |BD|) > \max(|AD|, |BC|).
+\]
+\end{lemma}
+
+\begin{proof}
+Расположим основание $AB$ на оси $Ox$: $A = (0, 0)$, $B = (a, 0)$ при $a > 0$, а~противоположное основание "--- на высоте $h > 0$: $D = (x, h)$, $C = (x + b, h)$ при $b > 0$. Найдём разности квадратов диагоналей и боковой стороны $AD$:
+\[
+    |AC|^2 - |AD|^2 = (x + b)^2 - x^2 = b(2x + b), \qquad
+    |BD|^2 - |AD|^2 = (x - a)^2 - x^2 = a(a - 2x).
+\]
+Взвесив их с~положительными коэффициентами $a$ и~$b$, получаем
+\[
+    a\bigl(|AC|^2 - |AD|^2\bigr) + b\bigl(|BD|^2 - |AD|^2\bigr) = ab\bigl((2x + b) + (a - 2x)\bigr) = ab(a + b) > 0,
+\]
+поэтому хотя бы одна из величин $|AC|$ или $|BD|$ строго больше~$|AD|$. Аналогичная линейная комбинация для стороны~$BC$ (или переобозначение концов оснований) даёт $b(|AC|^2 - |BC|^2) + a(|BD|^2 - |BC|^2) = ab(a + b) > 0$, откуда $\max(|AC|, |BD|) > |BC|$.
+\end{proof}
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth, scale=0.95]
+    \tikzstyle{vdot}=[circle, fill=black, inner sep=1.4pt]
+
+    \coordinate (A) at (1.1, 0.4);
+    \coordinate (B) at (3.7, 0.4);
+    \coordinate (C) at (4.5, 2.5);
+    \coordinate (D) at (0.3, 2.5);
+
+    \fill[NavyBlue!10] (A) -- (B) -- (C) -- (D) -- cycle;
+    \draw[thick, gray!80] (-0.2, 0.4) -- (5.0, 0.4);
+    \draw[thick, gray!80] (-0.2, 2.5) -- (5.0, 2.5);
+
+    \draw[thick, NavyBlue] (A) -- (B) (C) -- (D);
+    \draw[thick, dashed, gray!90] (B) -- (C) (D) -- (A);
+    \draw[very thick, BrickRed] (A) -- (C) (B) -- (D);
+
+    \node[vdot, label={below:$A$}] at (A) {};
+    \node[vdot, label={below:$B$}] at (B) {};
+    \node[vdot, label={above:$C$}] at (C) {};
+    \node[vdot, label={above:$D$}] at (D) {};
+\end{tikzpicture}
+\par\nopagebreak\smallskip
+\small\textit{Рис. 12.8. При параллельных сторонах $AB \parallel CD$ перебор диагоналей $AC, BD$ гарантирует нахождение пары, превосходящей боковые стороны $AD$ и $BC$.}
+\end{center}
+
+\begin{lstlisting}[caption={Поиск диаметра выпуклого многоугольника методом вращающихся калиперов}]
+double dist2(const Point& a, const Point& b) {
+    Point d = a - b;
+    return dot(d, d);
+}
+
+// Вершины строго выпуклой оболочки перечислены против часовой стрелки
+double polygonDiameter(const std::vector<Point>& hull) {
+    int m = static_cast<int>(hull.size());
+    if (m <= 1) {
+        return 0.0;
+    }
+    if (m == 2) {
+        return std::sqrt(dist2(hull[0], hull[1]));
+    }
+    auto cmpLeft = [](const Point& a, const Point& b) {
+        return a.x < b.x || (a.x == b.x && a.y < b.y);
+    };
+    auto cmpRight = [](const Point& a, const Point& b) {
+        return a.x > b.x || (a.x == b.x && a.y > b.y);
+    };
+    int i0 = 0, j0 = 0;
+    for (int k = 1; k < m; ++k) {
+        if (cmpLeft(hull[k], hull[i0])) i0 = k;
+        if (cmpRight(hull[k], hull[j0])) j0 = k;
+    }
+    int i = i0, j = j0;
+    double best = 0.0;
+    do {
+        best = std::max(best, dist2(hull[i], hull[j]));
+        int ni = (i + 1) % m;
+        int nj = (j + 1) % m;
+        Point u = hull[ni] - hull[i];
+        Point v = hull[nj] - hull[j];
+        if (cross(u, v) < 0) {
+            i = ni;
+        } else {
+            j = nj;
+        }
+    } while (i != i0 || j != j0);
+    return std::sqrt(best);
+}
+\end{lstlisting}
+
+\subsection{Сумма Минковского}
+
+\begin{definition}
+\emph{Суммой Минковского} двух множеств (в~частности, многоугольников) $M, N \subset \R^2$ называется множество всевозможных попарных векторных сумм их точек:
+\[
+    M + N = \{A + B \mid A \in M,\; B \in N\}.
+\]
+Аналогично определяется \emph{разность Минковского} $M - N = M + (-N) = \{A - B \mid A \in M,\; B \in N\}$, где $-N = \{-B \mid B \in N\}$.
+\end{definition}
+
+Эта операция естественно сводит задачи о~взаимном расположении двух фигур к~более простым задачам для одной точки (начала координат $O = (0, 0)$) и~новой фигуры~$M - N$:
+\begin{enumerate}
+    \item \emph{Проверка пересечения двух фигур.} Многоугольники $M$ и~$N$ имеют общую точку тогда и~только тогда, когда найдутся $A \in M$ и~$B \in N$ такие, что $A = B$, то есть $A - B = O$. Значит,
+    \[
+        M \cap N \neq \varnothing \iff O \in M - N.
+    \]
+    Таким образом, достаточно построить разность $M - N$ и~проверить принадлежность ей точки~$O$.
+    \item \emph{Расстояние между фигурами.} Расстояние между $M$ и~$N$ равно
+    \[
+        \dist(M, N) = \min_{\substack{A \in M \\ B \in N}} |A - B| = \min_{C \in M - N} |C| = \dist(O, M - N),
+    \]
+    то есть задаче поиска в~фигуре $M - N$ точки с~минимальной нормой (ближайшей к~началу координат).
+\end{enumerate}
+
+Далее будем считать, что $M$ и~$N$ "--- \emph{выпуклые} многоугольники с~$n$ и~$m$ вершинами соответственно. (Для невыпуклых многоугольников их в~принципе можно разбить на треугольники и~брать объединение попарных сумм треугольников, но на практике линейный алгоритм строят в~первую очередь для выпуклого случая.)
+
+\paragraph{Выпуклые комбинации.}
+Для строгого описания строения суммы $M + N$ удобно записать выпуклую оболочку алгебраически.
+
+\begin{definition}
+\emph{Выпуклой комбинацией} точек $P_1, P_2, \dots, P_k \in \R^2$ называется сумма вида
+\[
+    \sum_{i=1}^{k} \lambda_i P_i, \qquad \text{где } \lambda_i \ge 0 \ \text{для всех } i \text{ и } \sum_{i=1}^{k} \lambda_i = 1.
+\]
+\end{definition}
+
+\begin{theorem}[о выпуклой оболочке и выпуклых комбинациях]
+Для любого непустого конечного множества точек $S \subset \R^2$ его выпуклая оболочка $\conv(S)$ совпадает со множеством всевозможных выпуклых комбинаций точек из~$S$:
+\[
+    \conv(S) = \left\{ \sum_{i=1}^{k} \lambda_i P_i \;\middle|\; k \ge 1,\; P_i \in S,\; \lambda_i \ge 0,\; \sum_{i=1}^{k} \lambda_i = 1 \right\}.
+\]
+\end{theorem}
+
+\begin{proof}
+Докажем оба включения.
+
+($\supseteq$) Покажем, что любая выпуклая комбинация $Q = \sum_{i=1}^{k} \lambda_i P_i$ точек из~$S$ лежит в~$\conv(S)$, проведя индукцию по числу $k$ ненулевых слагаемых ($\lambda_i > 0$).
+
+\emph{База ($k = 1$).} Тогда $\lambda_1 = 1$, откуда $Q = P_1 \in S \subseteq \conv(S)$.
+
+\emph{Переход ($k \ge 2$).} Обозначим $\Lambda = \sum_{i=1}^{k-1} \lambda_i = 1 - \lambda_k$. Поскольку все $\lambda_i > 0$ и~$k \ge 2$, имеем $\Lambda \in (0, 1)$. Положим $\lambda'_i = \lambda_i / \Lambda > 0$ для $1 \le i \le k - 1$; их сумма равна единице. По предположению индукции точка
+\[
+    Q' = \sum_{i=1}^{k-1} \lambda'_i P_i
+\]
+лежит в~$\conv(S)$. Теперь исходную комбинацию можно переписать в~виде
+\[
+    Q = \Lambda Q' + (1 - \Lambda) P_k = \Lambda Q' + \lambda_k P_k,
+\]
+где $\Lambda \in (0, 1)$ "--- то есть $Q$ лежит на отрезке, соединяющем точки $Q' \in \conv(S)$ и~$P_k \in S \subseteq \conv(S)$. В~силу выпуклости множества $\conv(S)$ весь этот отрезок содержится в~$\conv(S)$, а~значит, $Q \in \conv(S)$.
+
+($\subseteq$) Теперь возьмём произвольную точку $Q \in \conv(S)$ и~представим её как выпуклую комбинацию точек из~$S$. Если все точки $S$ лежат на одной прямой (или в~одной точке), $\conv(S)$ представляет собой отрезок $AB$ (или точку $A$) с~концами из~$S$, так что $Q = (1 - t)A + tB$ для некоторого $t \in [0, 1]$.
+
+Пусть теперь $\conv(S)$ "--- невырожденный выпуклый многоугольник; его вершины принадлежат~$S$. Триангулируем $\conv(S)$ диагоналями из вершин (рис.~12.9). Тогда точка~$Q$ попадёт хотя бы в~один треугольник $\triangle ABC$ разбиения, где $A, B, C \in S$. Докажем, что $Q$ раскладывается в~выпуклую комбинацию именно его вершин $A, B, C$:
+\begin{itemize}
+    \item если $Q = B$, то $Q = 0 \cdot A + 1 \cdot B + 0 \cdot C$;
+    \item иначе проведём луч $BQ$ до пересечения с~противоположной стороной $AC$ в~точке~$D$ (если $Q \in AC$, то~$D = Q$).
+\end{itemize}
+Поскольку $D$ лежит на отрезке $AC$, существует $\alpha \in [0, 1]$ такое, что $D = \alpha A + (1 - \alpha)C$. Поскольку $Q$ лежит на отрезке $BD$, найдётся $\beta \in [0, 1]$, для которого $Q = \beta B + (1 - \beta)D$. Подставляя $D$, получаем
+\[
+    Q = (1 - \beta)\alpha \cdot A + \beta \cdot B + (1 - \beta)(1 - \alpha) \cdot C.
+\]
+Все три коэффициента $\lambda_A = (1 - \beta)\alpha$, $\lambda_B = \beta$, $\lambda_C = (1 - \beta)(1 - \alpha)$ неотрицательны, а~их сумма равна $(1 - \beta)(\alpha + 1 - \alpha) + \beta = 1$. Приписав остальным точкам множества~$S$ нулевые коэффициенты, получаем искомую выпуклую комбинацию.
+\end{proof}
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth, scale=0.92]
+    \tikzstyle{vdot}=[circle, fill=black, inner sep=1.4pt]
+
+    \coordinate (V0) at (0.3, 1.3);
+    \coordinate (V1) at (1.6, 0.2);
+    \coordinate (V2) at (3.7, 0.5);
+    \coordinate (V3) at (4.5, 2.2);
+    \coordinate (V4) at (3.1, 3.6);
+    \coordinate (V5) at (1.0, 3.2);
+
+    \fill[NavyBlue!12] (V0) -- (V2) -- (V3) -- cycle;
+    \draw[thick, NavyBlue] (V0) -- (V1) -- (V2) -- (V3) -- (V4) -- (V5) -- cycle;
+    \draw[dashed, gray!80] (V0) -- (V2);
+    \draw[dashed, gray!80] (V0) -- (V3);
+    \draw[dashed, gray!80] (V0) -- (V4);
+
+    \coordinate (D) at ($(V0)!0.42!(V3)$);
+    \coordinate (Q) at ($(V2)!0.55!(D)$);
+    \draw[thick, BrickRed] (V2) -- (D);
+
+    \node[vdot, label={left:$C$}] at (V0) {};
+    \node[vdot] at (V1) {};
+    \node[vdot, label={below right:$B$}] at (V2) {};
+    \node[vdot, label={right:$A$}] at (V3) {};
+    \node[vdot] at (V4) {};
+    \node[vdot] at (V5) {};
+
+    \node[vdot, fill=BrickRed, label={above right:$Q$}] at (Q) {};
+    \node[vdot, fill=OliveGreen, label={above left:$D$}] at (D) {};
+\end{tikzpicture}
+\par\nopagebreak\smallskip
+\small\textit{Рис. 12.9. Представление произвольной точки $Q \in \conv(S)$ в~виде выпуклой комбинации вершин содержащего её треугольника $\triangle ABC$.}
+\end{center}
+
+С~помощью доказанной теоремы описание суммы Минковского выпуклых многоугольников сводится к~попарным суммам только их вершин.
+
+\begin{lemma}
+Пусть $M, N \subset \R^2$ "--- выпуклые многоугольники. Тогда
+\[
+    M + N = \conv\bigl(\{A + B \mid A \text{ "--- вершина } M,\; B \text{ "--- вершина } N\}\bigr).
+\]
+\end{lemma}
+
+\begin{proof}
+Обозначим для краткости
+\[
+    S = \conv\bigl(\{A + B \mid A \text{ "--- вершина } M,\; B \text{ "--- вершина } N\}\bigr).
+\]
+Докажем равенство $M + N = S$ в три шага.
+
+\textbf{Шаг 1. Выпуклость $M + N$.} Возьмём произвольные точки $z_1, z_2 \in M + N$. По определению найдутся $x_1, x_2 \in M$ и $y_1, y_2 \in N$ такие, что $z_1 = x_1 + y_1$ и $z_2 = x_2 + y_2$. Для любого $\lambda \in [0, 1]$ перепишем выпуклую комбинацию $z = \lambda z_1 + (1 - \lambda) z_2$ в виде
+\[
+    z = \lambda (x_1 + y_1) + (1 - \lambda)(x_2 + y_2) = \bigl(\lambda x_1 + (1 - \lambda) x_2\bigr) + \bigl(\lambda y_1 + (1 - \lambda) y_2\bigr).
+\]
+Поскольку множества $M$ и $N$ выпуклы, $\lambda x_1 + (1 - \lambda) x_2 \in M$ и $\lambda y_1 + (1 - \lambda) y_2 \in N$. Значит, $z \in M + N$, и множество $M + N$ выпукло.
+
+\textbf{Шаг 2. Включение $S \subseteq M + N$.} Для каждой пары вершин $A \in M$ и $B \in N$ точка $A + B$ принадлежит $M + N$ по определению. Так как $M + N$ "--- выпуклое множество, содержащее все точки вида $A + B$, оно обязано содержать и их выпуклую оболочку $S$ как наименьшее выпуклое множество с этим свойством.
+
+\textbf{Шаг 3. Включение $M + N \subseteq S$.} Пусть $z \in M + N$, то есть $z = x + y$ для некоторых $x \in M$ и $y \in N$. Триангулируем оба многоугольника без добавления новых вершин. Тогда $x$ попадает в некоторый треугольник $\triangle A_1 A_2 A_3 \subseteq M$ с вершинами из $M$, а $y$ "--- в некоторый треугольник $\triangle B_1 B_2 B_3 \subseteq N$ с вершинами из $N$. Следовательно, точки $x$ и $y$ раскладываются в выпуклые комбинации вершин своих треугольников:
+\[
+    x = \alpha_1 A_1 + \alpha_2 A_2 + \alpha_3 A_3, \qquad \alpha_i \ge 0,\quad \alpha_1 + \alpha_2 + \alpha_3 = 1,
+\]
+\[
+    y = \beta_1 B_1 + \beta_2 B_2 + \beta_3 B_3, \qquad \beta_j \ge 0,\quad \beta_1 + \beta_2 + \beta_3 = 1.
+\]
+Умножим $x$ на $\sum_{j=1}^3 \beta_j = 1$, а $y$ "--- на $\sum_{i=1}^3 \alpha_i = 1$ и сгруппируем слагаемые:
+\[
+    x + y = \left(\sum_{j=1}^3 \beta_j\right)\left(\sum_{i=1}^3 \alpha_i A_i\right) + \left(\sum_{i=1}^3 \alpha_i\right)\left(\sum_{j=1}^3 \beta_j B_j\right) = \sum_{i=1}^3 \sum_{j=1}^3 \alpha_i \beta_j (A_i + B_j).
+\]
+Коэффициенты $\alpha_i \beta_j$ неотрицательны, а их сумма равна
+\[
+    \sum_{i=1}^3 \sum_{j=1}^3 \alpha_i \beta_j = \left(\sum_{i=1}^3 \alpha_i\right)\left(\sum_{j=1}^3 \beta_j\right) = 1 \cdot 1 = 1.
+\]
+Тем самым $z = x + y$ представлено в виде выпуклой комбинации девяти точек вида $A_i + B_j$, откуда $z \in S$.
+\end{proof}
+
+\begin{note}
+В последнем шаге доказательства без триангуляции можно обойтись: по теореме о~выпуклых комбинациях любую точку выпуклого многоугольника можно сразу записать как выпуклую комбинацию всех его вершин. Тогда вместо 9 слагаемых получится сумма по всем $|M| \cdot |N|$ парам вершин $A_i + B_j$ с коэффициентами $\alpha_i \beta_j$. Ссылка на триангуляцию удобна тем, что сводит разложение к элементарным барицентрическим координатам в треугольнике.
+\end{note}
+
+\begin{corollary}
+Сумма Минковского $M + N$ двух выпуклых многоугольников сама является выпуклым многоугольником (как выпуклая оболочка конечного множества точек $\{A + B\}$).
+\end{corollary}
+
+Чтобы не строить выпуклую оболочку $n \cdot m$ точек за $O(nm \log(nm))$, воспользуемся уже известным порядком обхода $M$ и $N$. Пусть вершины $A_0, A_1, \dots, A_{n-1}$ многоугольника $M$ и вершины $B_0, B_1, \dots, B_{m-1}$ многоугольника $N$ перечислены против часовой стрелки без лишних вершин на рёбрах (внутренние углы строго меньше $\pi$), причём нумерация начинается с самой нижней из самых левых вершин "--- лексикографического минимума $(y, x)$ (вполне эквивалентно старту с самой левой из самых нижних вершин $(x, y)$ и отсчёту угла от направления вниз $(0, -1)$: оба выбора отличаются лишь поворотом координат на~$90^\circ$).
+
+\begin{proposition}
+В заданных обозначениях сумма Минковского $M + N$ строится за время $O(n + m)$ и имеет не более $n + m$ вершин.
+\end{proposition}
+
+\begin{proof}
+Сначала найдём стартовую вершину границы $M + N$. Среди всех точек вида $A_i + B_j$ наименьшую координату $y$, а при равенстве $y$ "--- наименьшую координату $x$, достигает единственная точка $A_0 + B_0$, поскольку $(A_i + B_j)_y = (A_i)_y + (B_j)_y$ и $(A_i + B_j)_x = (A_i)_x + (B_j)_x$. Как единственная точка с минимальным лексикографическим значением $(y, x)$, она гарантированно является вершиной $\conv(\{A_i + B_j\}) = M + N$.
+
+Теперь введём векторы направленных рёбер $\vec{u}_i = A_{(i+1)\bmod n} - A_i$ и $\vec{v}_j = B_{(j+1)\bmod m} - B_j$. Из-за выбора начальных вершин и выпуклости многоугольников полярные углы векторов $\vec{u}_0, \dots, \vec{u}_{n-1}$ и $\vec{v}_0, \dots, \vec{v}_{m-1}$ строго возрастают на полуинтервале $[0, 2\pi)$. Поддерживая два указателя $i$ и $j$ (изначально $i = 0$, $j = 0$), на каждом шаге записываем текущую вершину $A_{i \bmod n} + B_{j \bmod m}$ и выбираем направление следующего ребра (см.~рис.~12.10):
+\begin{itemize}
+    \item если один из многоугольников уже обойдён ($i = n$ или $j = m$), просто сдвигаем оставшийся указатель;
+    \item иначе сравниваем направления $\vec{u}_i$ и $\vec{v}_j$ через псевдовекторное произведение $[\vec{u}_i, \vec{v}_j]$: при $[\vec{u}_i, \vec{v}_j] > 0$ меньший полярный угол у $\vec{u}_i$, поэтому увеличиваем $i$; при $[\vec{u}_i, \vec{v}_j] < 0$ увеличиваем $j$; при $[\vec{u}_i, \vec{v}_j] = 0$ (сонаправленные рёбра) смещаемся на сумму векторов сразу по обоим многоугольникам, увеличивая и $i$, и $j$.
+\end{itemize}
+
+Проверим, что этот шаг всегда идёт по границе $M + N$ и что псевдовекторное произведение корректно сравнивает полярные углы.
+
+\begin{enumerate}
+    \item Пусть при $i < n$ и $j < m$ выбран вектор $\vec{w} \in \{\vec{u}_i, \vec{v}_j\}$ с меньшим полярным углом (скажем, $\vec{w} = \vec{u}_i$). Так как $M$ выпуклый, все его вершины лежат в левой полуплоскости от направленного ребра $\vec{u}_i$, т.\,е.\ $[\vec{u}_i, A_{i'} - A_i] \ge 0$ для всех $i'$. Для многоугольника $N$ угол $\theta(\vec{u}_i)$ лежит в дуге против часовой стрелки от $\vec{v}_{(j-1)\bmod m}$ до $\vec{v}_j$: действительно, по правилу слияния предыдущее ребро $\vec{v}_{j-1}$ имело угол не больше $\theta(\vec{u}_i)$ (а при $j = 0$ вектор $\vec{v}_{m-1}$ лежит в $[\pi, 2\pi)$, тогда как $\vec{u}_i$ идёт до $\vec{v}_0 \in [0, \pi)$). Поскольку поворот от $\vec{v}_{j-1}$ к $\vec{v}_j$ меньше $\pi$, лучи $-\vec{v}_{j-1}$ и $\vec{v}_j$ ограничивают конус с вершиной $B_j$, содержащий весь $N$, и для обоих граничных векторов $[\vec{u}_i, -\vec{v}_{j-1}] = [\vec{v}_{j-1}, \vec{u}_i] \ge 0$ и $[\vec{u}_i, \vec{v}_j] \ge 0$. Следовательно, $[\vec{u}_i, B_{j'} - B_j] \ge 0$ для всех $j'$, а значит,
+    \[
+        [\vec{u}_i,\; (A_{i'} + B_{j'}) - (A_i + B_j)] = [\vec{u}_i, A_{i'} - A_i] + [\vec{u}_i, B_{j'} - B_j] \ge 0.
+    \]
+    Итак, прямая через $A_i + B_j$ в направлении $\vec{u}_i$ служит опорной для всего $M + N$, а следующий узел $A_{i+1} + B_j$ (или $A_{i+1} + B_{j+1}$ при $[\vec{u}_i, \vec{v}_j] = 0$) лежит на границе.
+
+    \item Пока $i < n$ и $j < m$, разность полярных углов $|\theta(\vec{u}_i) - \theta(\vec{v}_j)|$ строго меньше $\pi$: если, скажем, последним сдвигался $i$ (при $i > 0$), то $\theta(\vec{u}_{i-1}) \le \theta(\vec{v}_j)$, а поворот к следующему ребру выпуклого многоугольника $\theta(\vec{u}_i) - \theta(\vec{u}_{i-1})$ строго меньше $\pi$, откуда $\theta(\vec{u}_i) - \theta(\vec{v}_j) < \pi$; аналогично при сдвиге $j$ получаем $\theta(\vec{v}_j) - \theta(\vec{u}_i) < \pi$ (а при $i = 0$ и $j = 0$ оба первых вектора лежат в $[0, \pi)$). Поэтому знак $[\vec{u}_i, \vec{v}_j]$ никогда не <<перескакивает>> через $\pi$ и совпадает со сравнением углов на $[0, 2\pi)$. Важно лишь не сравнивать $\vec{u}_0$ с $\vec{v}_j$, когда $i$ уже достиг $n$ (и аналогично при $j = m$).
+\end{enumerate}
+
+На каждой итерации цикла сумма $i + j$ увеличивается хотя бы на $1$, поэтому алгоритм завершается не более чем за $n + m$ шагов, выдавая все вершины $M + N$ в порядке против часовой стрелки за время $O(n + m)$.
+\end{proof}
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth, scale=0.88]
+\tikzstyle{vdot}=[circle, fill=black, inner sep=1.4pt]
+
+% Polygon M
+\coordinate (A0) at (0.4, 0.4);
+\coordinate (A1) at (2.4, 0.7);
+\coordinate (A2) at (1.2, 2.3);
+\fill[NavyBlue!12] (A0) -- (A1) -- (A2) -- cycle;
+\draw[NavyBlue, thick, ->] (A0) -- node[below] {\small$\vec{u}_0$} (A1);
+\draw[NavyBlue, thick, ->] (A1) -- node[above right] {\small$\vec{u}_1$} (A2);
+\draw[NavyBlue, thick, ->] (A2) -- node[above left] {\small$\vec{u}_2$} (A0);
+\node[vdot] at (A0) {};
+\node[vdot] at (A1) {};
+\node[vdot] at (A2) {};
+\node[below left] at (A0) {\small$A_0$};
+\node[below right] at (A1) {\small$A_1$};
+\node[above] at (A2) {\small$A_2$};
+\node at (1.35, 1.15) {$M$};
+
+\node at (3.15, 1.35) {\Large$+$};
+
+% Polygon N
+\coordinate (B0) at (4.4, 0.3);
+\coordinate (B1) at (5.8, 0.9);
+\coordinate (B2) at (5.3, 2.2);
+\coordinate (B3) at (3.9, 1.6);
+\fill[red!10] (B0) -- (B1) -- (B2) -- (B3) -- cycle;
+\draw[red!75!black, thick, ->] (B0) -- node[below right] {\small$\vec{v}_0$} (B1);
+\draw[red!75!black, thick, ->] (B1) -- node[right] {\small$\vec{v}_1$} (B2);
+\draw[red!75!black, thick, ->] (B2) -- node[above left] {\small$\vec{v}_2$} (B3);
+\draw[red!75!black, thick, ->] (B3) -- node[left] {\small$\vec{v}_3$} (B0);
+\node[vdot] at (B0) {};
+\node[vdot] at (B1) {};
+\node[vdot] at (B2) {};
+\node[vdot] at (B3) {};
+\node[below] at (B0) {\small$B_0$};
+\node[right] at (B1) {\small$B_1$};
+\node[above] at (B2) {\small$B_2$};
+\node[left] at (B3) {\small$B_3$};
+\node at (4.85, 1.25) {$N$};
+
+\node at (6.75, 1.35) {\Large$=$};
+
+% Polygon M + N
+\begin{scope}[shift={(8.8, 0.2)}, scale=0.68]
+\coordinate (S0) at (0.0, 0.0);
+\coordinate (S1) at (2.0, 0.3);
+\coordinate (S2) at (3.4, 0.9);
+\coordinate (S3) at (2.9, 2.2);
+\coordinate (S4) at (1.7, 3.8);
+\coordinate (S5) at (0.3, 3.2);
+\coordinate (S6) at (-0.5, 1.3);
+\fill[NavyBlue!12] (S0) -- (S1) -- (S2) -- (S3) -- (S4) -- (S5) -- (S6) -- cycle;
+\draw[NavyBlue, thick, ->] (S0) -- node[below] {\small$\vec{u}_0$} (S1);
+\draw[red!75!black, thick, ->] (S1) -- node[below right] {\small$\vec{v}_0$} (S2);
+\draw[red!75!black, thick, ->] (S2) -- node[right] {\small$\vec{v}_1$} (S3);
+\draw[NavyBlue, thick, ->] (S3) -- node[above right] {\small$\vec{u}_1$} (S4);
+\draw[red!75!black, thick, ->] (S4) -- node[above left] {\small$\vec{v}_2$} (S5);
+\draw[NavyBlue, thick, ->] (S5) -- node[left] {\small$\vec{u}_2$} (S6);
+\draw[red!75!black, thick, ->] (S6) -- node[below left] {\small$\vec{v}_3$} (S0);
+\foreach \p in {S0,S1,S2,S3,S4,S5,S6} \node[vdot] at (\p) {};
+\node[below left] at (S0) {\small$A_0 + B_0$};
+\node at (1.45, 1.9) {$M + N$};
+\end{scope}
+\end{tikzpicture}
+\par\nopagebreak\smallskip
+\small\textit{Рис. 12.10. Слияние направленных рёбер выпуклых многоугольников $M$ и $N$ по полярному углу при построении $M + N$.}
+\end{center}
+
+Приведём реализацию алгоритма на \texttt{C++}, используя структуру \texttt{Point} и функцию \texttt{cross}.
+
+\begin{lstlisting}[caption={Построение суммы Минковского двух выпуклых многоугольников}]
+void reorderBottomLeft(std::vector<Point>& poly) {
+    if (poly.empty()) return;
+    size_t best = 0;
+    for (size_t i = 1; i < poly.size(); ++i) {
+        if (poly[i].y < poly[best].y - EPS ||
+            (std::abs(poly[i].y - poly[best].y) <= EPS &&
+             poly[i].x < poly[best].x - EPS)) {
+            best = i;
+        }
+    }
+    std::rotate(poly.begin(), poly.begin() + best, poly.end());
+}
+
+std::vector<Point> minkowskiSum(std::vector<Point> p, std::vector<Point> q) {
+    if (p.empty() || q.empty()) return {};
+    reorderBottomLeft(p);
+    reorderBottomLeft(q);
+    size_t n = p.size(), m = q.size();
+    size_t i = 0, j = 0;
+    std::vector<Point> res;
+    res.reserve(n + m);
+    while (i < n || j < m) {
+        res.push_back(p[i % n] + q[j % m]);
+        if (i == n) {
+            ++j;
+        } else if (j == m) {
+            ++i;
+        } else {
+            double c = cross(p[(i + 1) % n] - p[i], q[(j + 1) % m] - q[j]);
+            if (c > EPS) {
+                ++i;
+            } else if (c < -EPS) {
+                ++j;
+            } else {
+                ++i;
+                ++j;
+            }
+        }
+    }
+    return res;
+}
+\end{lstlisting}

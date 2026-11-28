@@ -1,0 +1,764 @@
+\section{Пересечение полуплоскостей}
+
+\subsection{Задача о почтовых отделениях и диаграмма Вороного}
+
+Задача пересечения полуплоскостей на плоскости естественно возникает из классической геометрической постановки, известной как \emph{задача о почтовых отделениях}.
+
+Пусть на плоскости дано множество из $n$ точек $P = \{p_1, p_2, \dots, p_n\} \subset \R^2$ (условно "--- <<почтовых отделений>>). Требуется так разбить плоскость на области (или предобработать $P$), чтобы для любой запросной точки $q \in \R^2$ можно было определить ближайшее к ней отделение $p_i$.
+
+\begin{definition}
+\emph{Ячейкой Вороного} точки $p_i \in P$ называется множество точек плоскости, для которых $p_i$ является одной из ближайших среди всех точек $P$:
+\[
+V_i = \bigl\{x \in \R^2 \;\big|\; \dist(x, p_i) \le \dist(x, p_j) \text{ для всех } j = 1, \dots, n\bigr\}.
+\]
+Совокупность ячеек $\{V_1, \dots, V_n\}$ (и разбиение плоскости их границами) называется \emph{диаграммой Вороного} $\Vor(P)$.
+\end{definition}
+
+Посмотрим на условие $\dist(x, p_i) \le \dist(x, p_j)$ для фиксированной пары различных точек $p_i$ и $p_j$. Геометрическое место точек, равноудалённых от $p_i$ и $p_j$, "--- это серединный перпендикуляр к отрезку $[p_i, p_j]$. Он делит плоскость на две полуплоскости: в одной находятся точки, которые ближе к $p_i$, в другой "--- те, что ближе к $p_j$. Стало быть, условие $\dist(x, p_i) \le \dist(x, p_j)$ задаёт замкнутую полуплоскость $H_{ij}$, содержащую точку $p_i$, а сама ячейка Вороного представляется как пересечение $n - 1$ полуплоскостей:
+\[
+V_i = \bigcap_{j \ne i} H_{ij}.
+\]
+Отсюда сразу видна прямая связь с пересечением полуплоскостей (рис.~13.1). Если мы умеем пересекать $n$ полуплоскостей за время $O(n \log n)$, то каждую из $n$ ячеек можно построить отдельно, получив всю диаграмму Вороного за $O(n^2 \log n)$. Для диаграммы Вороного существуют и специализированные алгоритмы с лучшей асимптотикой, однако задача пересечения $n$ полуплоскостей сама по себе фундаментальна и решает целый класс геометрических и оптимизационных задач.
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth, scale=1.05]
+\tikzstyle{vdot}=[circle, fill=black, inner sep=1.5pt]
+\begin{scope}[shift={(3.2, 2.2)}]
+\begin{scope}
+\clip (-2.6, -2.3) rectangle (2.6, 2.4);
+\fill[NavyBlue!14] (-1, 1) -- (1, 1) -- (1, -0.75) -- (0, -1.25) -- (-1, -0.75) -- cycle;
+% Bisector lines
+\draw[gray!75, thin] (1, -2.5) -- (1, 2.5);
+\draw[gray!75, thin] (-2.8, 1) -- (2.8, 1);
+\draw[gray!75, thin] (-1, -2.5) -- (-1, 2.5);
+\draw[gray!75, thin] (-3.0, 0.25) -- (2.0, -2.25);
+\draw[gray!75, thin] (-2.0, -2.25) -- (3.0, 0.25);
+\end{scope}
+
+% Cell boundary
+\draw[NavyBlue, very thick] (-1, 1) -- (1, 1) -- (1, -0.75) -- (0, -1.25) -- (-1, -0.75) -- cycle;
+
+% Inward arrows from bisectors toward p1
+\draw[NavyBlue, ->] (1, 0.35) -- (0.62, 0.35);
+\draw[NavyBlue, ->] (-0.35, 1) -- (-0.35, 0.62);
+\draw[NavyBlue, ->] (-1, 0.35) -- (-0.62, 0.35);
+\draw[NavyBlue, ->] (-0.65, -0.925) -- (-0.49, -0.605);
+\draw[NavyBlue, ->] (0.65, -0.925) -- (0.49, -0.605);
+
+% Segments to neighbors
+\coordinate (P1) at (0, 0);
+\coordinate (P2) at (2, 0);
+\coordinate (P3) at (0, 2);
+\coordinate (P4) at (-2, 0);
+\coordinate (P5) at (-1, -2);
+\coordinate (P6) at (1, -2);
+
+\foreach \q in {P2, P3, P4, P5, P6} {
+    \draw[dashed, black!45] (P1) -- (\q);
+    \node[vdot] at (\q) {};
+}
+\node[vdot, NavyBlue] at (P1) {};
+\node[below] at (0, -0.06) {\small$p_1$};
+\node[right] at (P2) {\small$p_2$};
+\node[above] at (P3) {\small$p_3$};
+\node[left] at (P4) {\small$p_4$};
+\node[below left] at (P5) {\small$p_5$};
+\node[below right] at (P6) {\small$p_6$};
+\node[NavyBlue] at (-0.42, 0.45) {\small$V_1$};
+\end{scope}
+\end{tikzpicture}
+\par\nopagebreak\smallskip
+\small\textit{Рис. 13.1. Ячейка Вороного $V_1$ как пересечение полуплоскостей, заданных серединными перпендикулярами к отрезкам $[p_1, p_j]$.}
+\end{center}
+
+\subsection{Представление полуплоскостей и виды пересечений}
+
+\subsubsection{Уравнение полуплоскости и направление нормали}
+
+Замкнутую полуплоскость $H \subset \R^2$ удобно задавать линейным неравенством вида
+\[
+a x + b y + c \ge 0,
+\]
+где вектор $\vec{n} = (a, b) \ne (0, 0)$ "--- нормаль к граничной прямой $a x + b y + c = 0$.
+
+Куда именно смотрит вектор $(a, b)$ "--- внутрь полуплоскости или наружу? Проверим напрямую. Возьмём любую точку $(x_0, y_0)$ на граничной прямой, так что $a x_0 + b y_0 + c = 0$, и сдвинемся из неё на вектор $(a, b)$. Подставляя точку $(x_0 + a, y_0 + b)$ в левую часть неравенства, получаем:
+\[
+a(x_0 + a) + b(y_0 + b) + c = (a x_0 + b y_0 + c) + a^2 + b^2 = a^2 + b^2 > 0.
+\]
+Таким образом, вектор $\vec{n} = (a, b)$ всегда направлен строго \emph{внутрь} полуплоскости $H$.
+
+Заметим также согласованность этого представления с уравнением прямой через две точки $P$ и $Q$: если взять $a = P_y - Q_y$, $b = Q_x - P_x$ и $c = P_x Q_y - Q_x P_y$, то
+\[
+a x + b y + c = \bigl[\overrightarrow{PQ},\; X - P\bigr],
+\]
+поэтому неравенство $a x + b y + c \ge 0$ задаёт замкнутую полуплоскость слева от направленного луча $\overrightarrow{PQ}$.
+
+\subsubsection{Геометрические виды пересечений}
+
+Поскольку каждая полуплоскость выпукла, пересечение $I = \bigcap_{i=1}^n H_i$ произвольного набора полуплоскостей также всегда является выпуклым множеством. В зависимости от расположения прямых возможны следующие исходы (рис.~13.2):
+\begin{itemize}
+\item \emph{ограниченный выпуклый многоугольник} (общий и самый привычный случай; поскольку каждую его сторону задаёт хотя бы одна граничная прямая, число сторон и вершин не превосходит $n$);
+\item \emph{пустое множество} $\emptyset$;
+\item \emph{вырожденные случаи}: одна точка (пересечение граничных прямых в общей вершине без внутренности), отрезок, луч, прямая или одна полуплоскость;
+\item \emph{неограниченная выпуклая область} с угловыми лучами, уходящими на бесконечность;
+\item \emph{полоса} между двумя параллельными прямыми вида $c_1 \le a x + b y \le c_2$ ($c_1 < c_2$) "--- единственный случай полноразмерного пересечения, у которого граница не связна, а распадается на две непересекающиеся прямые.
+\end{itemize}
+
+\subsubsection{Ограничивающий прямоугольник}
+
+Неограниченные области и несвязная граница полосы создают много технической возни при описании результата. Стандартный приём, позволяющий от них избавиться, "--- добавить в набор четыре искусственные полуплоскости, ограничивающие большой квадрат $[-C, C]^2$:
+\[
+x \le C \iff -x + C \ge 0, \qquad x \ge -C \iff x + C \ge 0,
+\]
+\[
+y \le C \iff -y + C \ge 0, \qquad y \ge -C \iff y + C \ge 0,
+\]
+где константа $C > 0$ выбирается заведомо больше модулей координат всех возможных вершин пересечения исходных прямых (исходя из ограничений задачи "--- например, $C = 10^9$).
+
+После добавления рамки пересечение становится \emph{всегда ограниченным}: это либо $\emptyset$, либо ограниченный выпуклый многоугольник (включая вырожденные случаи отрезка и точки). При этом истинный ограниченный многоугольник целиком лежит строго внутри $(-C, C)^2$ и никак не меняется, а о неограниченности исходного пересечения легко узнать в ответе: оно неограничено тогда и только тогда, когда граница полученного многоугольника выходит на стороны квадрата $[-C, C]^2$ (т.\,е.\ содержатся рёбра на рамке $|x| = C$ или $|y| = C$). При необходимости рёбра рамки можно отбросить и восстановить лучи, уходящие на бесконечность.
+
+\begin{note}
+При работе с вещественными числами (\texttt{double}) не стоит брать $C$ чрезмерно большим (скажем, $10^{18}$ без нужды): пересечение почти параллельных прямых вдали от начала координат усиливает погрешность округления. Достаточно выбрать $C$ с запасом над характерным масштабом точек пересечения.
+\end{note}
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth, scale=0.84]
+\tikzstyle{vdot}=[circle, fill=black, inner sep=1.3pt]
+
+% (a) Bounded polygon
+\begin{scope}[shift={(0, 0)}]
+\draw[dashed, gray] (-1.2, -1.2) rectangle (1.2, 1.2);
+\fill[NavyBlue!16] (-0.7, -0.5) -- (0.5, -0.7) -- (0.8, 0.2) -- (0.1, 0.8) -- (-0.8, 0.4) -- cycle;
+\draw[NavyBlue, thick] (-0.7, -0.5) -- (0.5, -0.7) -- (0.8, 0.2) -- (0.1, 0.8) -- (-0.8, 0.4) -- cycle;
+\draw[NavyBlue, ->] (-0.1, -0.6) -- (-0.05, -0.3);
+\draw[NavyBlue, ->] (0.65, -0.25) -- (0.35, -0.15);
+\draw[NavyBlue, ->] (0.45, 0.5) -- (0.28, 0.28);
+\node[anchor=north] at (0, -1.42) {\small (а) Многоугольник};
+\end{scope}
+
+% (b) Unbounded region
+\begin{scope}[shift={(4.5, 0)}]
+\draw[dashed, gray] (-1.2, -1.2) rectangle (1.2, 1.2);
+\fill[NavyBlue!14] (-0.5, 1.2) -- (-0.5, -0.3) -- (0.2, -0.7) -- (1.2, -0.4) -- (1.2, 1.2) -- cycle;
+\draw[NavyBlue, thick] (-0.5, 1.2) -- (-0.5, -0.3) -- (0.2, -0.7) -- (1.2, -0.4);
+\draw[NavyBlue, dashed, ->] (-0.5, 1.2) -- (-0.5, 1.5);
+\draw[NavyBlue, dashed, ->] (1.2, -0.4) -- (1.5, -0.31);
+\draw[NavyBlue, ->] (-0.5, 0.4) -- (-0.18, 0.4);
+\draw[NavyBlue, ->] (0.7, -0.55) -- (0.62, -0.26);
+\node[anchor=north, align=center] at (0, -1.42) {\small (б) Неограниченная\\[-2pt]\small область};
+\end{scope}
+
+% (c) Strip
+\begin{scope}[shift={(9.0, 0)}]
+\draw[dashed, gray] (-1.2, -1.2) rectangle (1.2, 1.2);
+\fill[NavyBlue!14] (-1.2, -0.15) -- (1.2, 1.05) -- (1.2, 0.15) -- (-1.2, -1.05) -- cycle;
+\draw[NavyBlue, thick] (-1.2, -0.15) -- (1.2, 1.05);
+\draw[NavyBlue, thick] (-1.2, -1.05) -- (1.2, 0.15);
+\draw[NavyBlue, dashed, ->] (1.2, 1.05) -- (1.45, 1.175);
+\draw[NavyBlue, dashed, ->] (1.2, 0.15) -- (1.45, 0.275);
+\draw[NavyBlue, ->] (-0.1, 0.4) -- (0.04, 0.12);
+\draw[NavyBlue, ->] (0.1, -0.4) -- (-0.04, -0.12);
+\node[anchor=north] at (0, -1.42) {\small (в) Полоса};
+\end{scope}
+
+% (d) Degenerate cases
+\begin{scope}[shift={(13.5, 0)}]
+\draw[dashed, gray] (-1.2, -1.2) rectangle (1.2, 1.2);
+% Segment from opposite coincident lines
+\draw[NavyBlue, very thick] (-0.85, -0.55) -- (0.85, -0.55);
+\node[vdot, NavyBlue] at (-0.85, -0.55) {};
+\node[vdot, NavyBlue] at (0.85, -0.55) {};
+\draw[NavyBlue, ->] (0.0, -0.82) -- (0.0, -0.58);
+\draw[NavyBlue, ->] (0.0, -0.28) -- (0.0, -0.52);
+% Isolated point from 3 lines
+\draw[gray!65, thin] (-0.65, 0.2) -- (0.65, 0.85);
+\draw[gray!65, thin] (-0.65, 0.85) -- (0.65, 0.2);
+\draw[gray!65, thin] (0.0, 0.05) -- (0.0, 1.0);
+\node[vdot, NavyBlue] at (0.0, 0.525) {};
+\node[anchor=north] at (0, -1.42) {\small (г) Отрезок и точка};
+\end{scope}
+\end{tikzpicture}
+\par\nopagebreak\smallskip
+\small\textit{Рис. 13.2. Возможные виды пересечения полуплоскостей и их отсечение ограничивающим квадратом $[-C, C]^2$ (пунктир).}
+\end{center}
+
+\subsection{\texorpdfstring{Последовательное отсечение за $O(n^2)$}{Последовательное отсечение (квадратичный алгоритм)}}
+
+Прежде чем переходить к асимптотически оптимальному решению, разберём простой и исключительно надёжный квадратичный алгоритм.
+
+Начнём с выпуклого многоугольника $P^{(0)} = [-C, C]^2$, заданного четырьмя вершинами в порядке против часовой стрелки. Затем будем по очереди пересекать текущий выпуклый многоугольник $P = (P_0, P_1, \dots, P_{k-1})$ с очередной полуплоскостью $H$:
+\[
+P^{(i)} = P^{(i-1)} \cap H_i.
+\]
+Если на каком-то шаге получается пустое множество, ответ сразу $\emptyset$.
+
+Как за время $O(k)$ построить выпуклый многоугольник $P \cap H$? Пройдём по всем направленным рёбрам $P_j \to P_{(j+1)\bmod k}$ многоугольника $P$ и в зависимости от принадлежности концов $P_j$ и $P_{\mathrm{next}} = P_{(j+1)\bmod k}$ полуплоскости $H$ разберём четыре случая (рис.~13.3):
+\begin{enumerate}
+\item $P_j \in H$ и $P_{\mathrm{next}} \in H$: всё ребро лежит в $H$, поэтому добавляем в новый многоугольник его начало $P_j$.
+\item $P_j \in H$ и $P_{\mathrm{next}} \notin H$: ребро выходит наружу из $H$; добавляем $P_j$ и точку пересечения отрезка $[P_j, P_{\mathrm{next}}]$ с граничной прямой $\partial H$.
+\item $P_j \notin H$ и $P_{\mathrm{next}} \in H$: ребро входит внутрь $H$; добавляем точку пересечения $[P_j, P_{\mathrm{next}}]$ с $\partial H$ (сама вершина $P_{\mathrm{next}}$ добавится на следующем ребре).
+\item $P_j \notin H$ и $P_{\mathrm{next}} \notin H$: оба конца снаружи, ничего не добавляем.
+\end{enumerate}
+
+Для граничных ситуаций, когда вершина $P_j$ лежит прямо на прямой $\partial H$, точка пересечения совпадает с $P_j$ или $P_{\mathrm{next}}$. Чтобы не копить совпадающие вершины (и корректно поддерживать даже вырожденные случаи отрезка из двух точек и одной точки), достаточно после прохода удалить подряд идущие совпадающие вершины, включая совпадение первой и последней.
+
+После обработки $i$ полуплоскостей (вместе с четырьмя сторонами ограничивающего квадрата) у текущего выпуклого многоугольника $P^{(i)}$ не более $i + 4$ сторон, поскольку каждую сторону задаёт своя граничная прямая. Значит, $i$-й шаг выполняется за $O(i)$, и суммарное время работы равно $\sum_{i=1}^n O(i) = O(n^2)$ при памяти $O(n)$.
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth, scale=0.95]
+\tikzstyle{vdot}=[circle, fill=black, inner sep=1.4pt]
+
+\coordinate (P0) at (0.8, 0.4);
+\coordinate (P1) at (3.4, 0.3);
+\coordinate (P2) at (4.6, 1.8);
+\coordinate (P3) at (3.0, 3.5);
+\coordinate (P4) at (0.6, 2.1);
+\coordinate (X)  at (3.8, 0.8);
+\coordinate (Y)  at (2.28, 3.08);
+
+% Resulting intersection P cap H
+\fill[NavyBlue!15] (P0) -- (P1) -- (X) -- (Y) -- (P4) -- cycle;
+
+% Discarded part
+\fill[red!8] (X) -- (P2) -- (P3) -- (Y) -- cycle;
+\draw[red!70!black, dashed, thick] (P1) -- (P2) -- (P3) -- (P4);
+
+% Remaining polygon boundary
+\draw[NavyBlue, very thick] (P4) -- (P0) -- (P1) -- (X) -- (Y) -- (P4);
+
+% Half-plane boundary 3x + 2y = 13
+\draw[black, thick] (4.55, -0.325) -- (1.75, 3.875);
+\node[above left] at (1.75, 3.875) {\small$\partial H$};
+\draw[black, thick, ->] (3.1, 1.85) -- (2.52, 1.46) node[below left] {\small$H$};
+
+\foreach \p in {P0, P1, P2, P3, P4} \node[vdot] at (\p) {};
+\node[vdot, NavyBlue] at (X) {};
+\node[vdot, NavyBlue] at (Y) {};
+
+\node[below left] at (P0) {\small$P_0$};
+\node[below] at (P1) {\small$P_1$};
+\node[right] at (P2) {\small$P_2$};
+\node[above right] at (P3) {\small$P_3$};
+\node[left] at (P4) {\small$P_4$};
+\node[right, xshift=1pt] at (X) {\small$X$};
+\node[left, xshift=-2pt] at (Y) {\small$Y$};
+\end{tikzpicture}
+\par\nopagebreak\smallskip
+\small\textit{Рис. 13.3. Отсечение многоугольника $P = (P_0, \dots, P_4)$ полуплоскостью $H$: сохраняются вершины $P_4, P_0, P_1$ и добавляются точки пересечения $X$ и $Y$.}
+\end{center}
+
+Запишем структуру полуплоскости \texttt{HalfPlane}, функцию пересечения граничных прямых и квадратичный алгоритм.
+
+\begin{lstlisting}[caption={Последовательное отсечение многоугольника полуплоскостями}]
+struct HalfPlane {
+    double a = 0.0, b = 0.0, c = 0.0; // $a x + b y + c \ge 0$
+
+    Point normal() const { return {a, b}; }
+
+    HalfPlane normalized() const {
+        double len = std::hypot(a, b);
+        return {a / len, b / len, c / len};
+    }
+
+    double eval(const Point& p) const {
+        return a * p.x + b * p.y + c;
+    }
+
+    bool contains(const Point& p) const {
+        return eval(p) >= -EPS;
+    }
+
+    bool isFirstCategory() const {
+        return b > EPS || (std::abs(b) <= EPS && a > 0.0);
+    }
+};
+
+Point intersect(const HalfPlane& h1, const HalfPlane& h2) {
+    double det = h1.a * h2.b - h2.a * h1.b;
+    return {
+        (h1.b * h2.c - h2.b * h1.c) / det,
+        (h1.c * h2.a - h2.c * h1.a) / det
+    };
+}
+
+Point intersectSegmentBoundary(const Point& p, const Point& q, const HalfPlane& h) {
+    double vp = h.eval(p);
+    double vq = h.eval(q);
+    double t = vp / (vp - vq);
+    return p + (q - p) * t;
+}
+
+std::vector<Point> clipPolygon(const std::vector<Point>& poly, const HalfPlane& h) {
+    if (poly.empty()) return {};
+    if (poly.size() == 1) {
+        return h.contains(poly[0]) ? poly : std::vector<Point>{};
+    }
+    std::vector<Point> raw;
+    size_t k = poly.size();
+    for (size_t i = 0; i < k; ++i) {
+        const Point& cur = poly[i];
+        const Point& nxt = poly[(i + 1) % k];
+        bool in_cur = h.contains(cur);
+        bool in_nxt = h.contains(nxt);
+        if (in_cur && in_nxt) {
+            raw.push_back(cur);
+        } else if (in_cur && !in_nxt) {
+            raw.push_back(cur);
+            raw.push_back(intersectSegmentBoundary(cur, nxt, h));
+        } else if (!in_cur && in_nxt) {
+            raw.push_back(intersectSegmentBoundary(cur, nxt, h));
+        }
+    }
+    std::vector<Point> res;
+    for (const auto& pt : raw) {
+        Point d = res.empty() ? Point{} : pt - res.back();
+        if (res.empty() || dot(d, d) > EPS * EPS) {
+            res.push_back(pt);
+        }
+    }
+    if (res.size() > 1) {
+        Point d = res.front() - res.back();
+        if (dot(d, d) <= EPS * EPS) res.pop_back();
+    }
+    return res;
+}
+
+std::vector<Point> intersectHalfPlanesQuadratic(
+    const std::vector<HalfPlane>& input, double C) {
+    std::vector<Point> poly = {{-C, -C}, {C, -C}, {C, C}, {-C, C}};
+    for (const auto& h : input) {
+        poly = clipPolygon(poly, h.normalized());
+        if (poly.empty()) return {};
+    }
+    return poly;
+}
+\end{lstlisting}
+
+\subsection{\texorpdfstring{Алгоритм за $O(n \log n)$: две огибающие и заметающая прямая}{Алгоритм за O(n log n): две огибающие и заметающая прямая}}
+
+Чтобы ускорить решение до $O(n \log n)$, предварительно упорядочим полуплоскости по полярному углу вектора нормали $\vec{n} = (a, b)$ и заметим, что в каждом из двух полукругов углов задача устроена так же просто, как построение нижней или верхней выпуклой оболочки.
+
+\subsubsection{Сортировка нормалей без \texttt{atan2} и разделение на категории}
+
+Разобьём все полуплоскости (предварительно добавив четыре стенки ограничивающего квадрата $[-C, C]^2$) на две категории по углу нормали $\arg(a, b) \in [0, 2\pi)$:
+\begin{itemize}
+\item \textbf{I категория} ($\arg(a, b) \in [0, \pi)$): сюда попадают полуплоскости с $b > 0$, а также $b = 0$ при $a > 0$;
+\item \textbf{II категория} ($\arg(a, b) \in [\pi, 2\pi)$): сюда попадают полуплоскости с $b < 0$, а также $b = 0$ при $a < 0$.
+\end{itemize}
+
+Внутри одной категории все нормали лежат в полуплоскости углов шириной меньше $\pi$, поэтому для двух непараллельных векторов $\vec{n}_1$ и $\vec{n}_2$ из одной категории условие $\arg(\vec{n}_1) < \arg(\vec{n}_2)$ в точности равносильно
+\[
+[\vec{n}_1, \vec{n}_2] > 0.
+\]
+Если входные коэффициенты $a, b$ целые, такая сортировка работает абсолютно точно на целых числах, без тригонометрии и функции \texttt{atan2}.
+
+Среди полуплоскостей с совпадающим направлением нормали ($\vec{n}_1 \uparrow\uparrow \vec{n}_2$, т.\,е.\ $[\vec{n}_1, \vec{n}_2] = 0$ и $(\vec{n}_1, \vec{n}_2) > 0$) все, кроме самой строгой, избыточны. Если нормировать каждую полуплоскость так, чтобы $|\vec{n}| = \sqrt{a^2 + b^2} = 1$, то неравенство $a x + b y \ge -c$ является наиболее ограничительным при \emph{минимальном} значении $c$. Поэтому из каждой группы сонаправленных параллельных полуплоскостей после сортировки оставляем ровно одну "--- с наименьшим нормированным $c$.
+
+\subsubsection{Построение <<чашки>> и <<крышки>>}
+
+Рассмотрим невертикальные полуплоскости I категории ($b > 0$). Разделив на $b > 0$, получим $y \ge -\frac{a}{b} x - \frac{c}{b}$, где угловой коэффициент $k = -a/b$ строго возрастает от $-\infty$ к $+\infty$ с ростом $\arg(a, b) \in (0, \pi)$. Пересечение таких полуплоскостей задаёт область над выпуклым вниз графиком кусочно-линейной функции $y = f_{\mathrm{low}}(x) = \max_i (k_i x + m_i)$ "--- нижней огибающей, или \emph{<<чашки>>} (рис.~13.4, слева). Для полуплоскостей I категории выполняются два полезных свойства:
+\begin{enumerate}
+\item их пересечение всегда непусто и неограничено сверху (достаточно взять достаточно большое $y$);
+\item каждая очередная полуплоскость $H$ с большим углом нормали (большим наклоном $k$) обязательно становится активной правой гранью новой <<чашки>>.
+\end{enumerate}
+
+Единственное исключение в I категории "--- вертикальная полуплоскость при $\arg(\vec{n}) = 0$ ($b = 0, a > 0$), имеющая вид $x \ge x_0$. После удаления сонаправленных дублей такая полуплоскость не более чем одна; она просто ограничивает область слева условием $x \ge x_{\min}$ (и аналогично единственная возможная вертикальная полуплоскость II категории с $\arg(\vec{n}) = \pi$ ограничивает область справа условием $x \le x_{\max}$). Поскольку рамка задаёт $x \ge -C$ и $x \le C$, сразу получаем отрезок допустимых $x \in [x_{\min}, x_{\max}]$; если $x_{\min} > x_{\max}$, пересечение пусто.
+
+Для невертикальных полуплоскостей I категории построим <<чашку>> простым стеком $S$: перебирая полуплоскости по возрастанию угла нормали, пока в стеке $S$ лежат хотя бы две полуплоскости и точка пересечения двух последних из них лежит \emph{вне} новой полуплоскости $H$, выталкиваем верхнюю полуплоскость из $S$:
+\[
+\text{while } |S| \ge 2 \text{ and } \bigl(\partial S_{|S|-2} \cap \partial S_{|S|-1}\bigr) \notin H \text{ do } S.\mathrm{pop\_back}(),
+\]
+после чего кладём $H$ в стек. Поскольку в ходе сортировки мы удалили все параллельные полуплоскости внутри одной категории, соседние прямые в стеке $S$ никогда не параллельны и всегда однозначно пересекаются.
+
+Симметрично по полуплоскостям II категории ($b < 0$, неравенства вида $y \le k'_j x + m'_j$) строится верхняя вогнутая огибающая "--- \emph{<<крышка>>} $y = f_{\mathrm{high}}(x) = \min_j (k'_j x + m'_j)$. Заметим важный порядок: с ростом $\arg(a, b) \in (\pi, 2\pi)$ угловой коэффициент $k' = -a/b$ также возрастает от $-\infty$ к $+\infty$, а для $\min_j(k'_j x + m'_j)$ рёбра слева направо должны идти в порядке убывания $k'$. Поэтому после построения стека <<крышки>> достаточно развернуть его список, получив рёбра <<крышки>> строго слева направо!
+
+\subsubsection{Пересечение огибающих методом заметающей прямой}
+
+Теперь на отрезке $[x_{\min}, x_{\max}]$ даны две кусочно-линейные функции: выпуклая нижняя $y = f_{\mathrm{low}}(x)$ и вогнутая верхняя $y = f_{\mathrm{high}}(x)$. Искомое пересечение "--- это множество точек $(x, y)$, где $x \in [x_{\min}, x_{\max}]$ и $f_{\mathrm{low}}(x) \le y \le f_{\mathrm{high}}(x)$. Так как разность $f_{\mathrm{low}}(x) - f_{\mathrm{high}}(x)$ выпукла, проекция пересечения на ось $Ox$ всегда является единым отрезком $[a, b] \subseteq [x_{\min}, x_{\max}]$ (или пуста).
+
+Пройдём вертикальной заметающей прямой (сканлайном) слева направо от $x_{\min}$ до $x_{\max}$, поддерживая два указателя: индекс $i$ текущего ребра <<чашки>> и индекс $j$ текущего ребра <<крышки>> (рис.~13.4, справа). На каждом элементарном участке $[x_{\mathrm{cur}}, x_{\mathrm{next}}]$, где $x_{\mathrm{next}}$ "--- ближайшая справа координата из числа конца ребра $i$ на <<чашке>>, конца ребра $j$ на <<крышке>> и правой границы $x_{\max}$, обе функции $f_{\mathrm{low}}$ и $f_{\mathrm{high}}$ линейны. Возможны три события заметающей прямой:
+\begin{enumerate}
+\item конец текущего ребра <<чашки>> "--- сдвигаем $i \gets i + 1$;
+\item конец текущего ребра <<крышки>> "--- сдвигаем $j \gets j + 1$;
+\item пересечение прямых текущих рёбер <<чашки>> и <<крышки>> внутри участка "--- легко находится по знакам линейной разности $f_{\mathrm{high}} - f_{\mathrm{low}}$ на концах $[x_{\mathrm{cur}}, x_{\mathrm{next}}]$. Если прямые параллельны, пересечения на участке нет (точка пересечения уходит на $\pm\infty$); при совпадении прямых $f_{\mathrm{high}}(x) \equiv f_{\mathrm{low}}(x)$ на всём участке фиксируется вырожденный отрезок с нулевой площадью (вне него в силу выпуклости <<чашки>> и вогнутости <<крышки>> будет уже $f_{\mathrm{low}} > f_{\mathrm{high}}$).
+\end{enumerate}
+
+Собирая в ходе сканлайна вершины нижней цепи в массив \texttt{lower}, а верхней цепи "--- в массив \texttt{upper}, на выходе соединяем \texttt{lower} с перевёрнутым \texttt{upper} и убираем совпадающие соседние точки. Сортировка категорий занимает $O(n \log n)$, построение обоих стеков "--- $O(n)$ (каждая полуплоскость кладётся и снимается со стека не более раза), а сканлайн проходит $O(n)$ элементарных участков, что даёт итоговое время $O(n \log n)$ и память $O(n)$.
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth, scale=0.9]
+\tikzstyle{vdot}=[circle, fill=black, inner sep=1.4pt]
+
+% Left panel: building the cup
+\begin{scope}[shift={(0, 0)}]
+% Popped line y = 0.6
+\draw[gray!75, dashed, thick] (1.7, 0.6) -- (3.9, 0.6);
+\node[below right, gray!80!black] at (2.55, 0.6) {\small вытолкнутая};
+% Cup edge 1: y = -x + 3.0
+\draw[NavyBlue, very thick] (0.3, 2.7) -- (1.5, 1.5);
+\draw[gray!75, dashed] (1.5, 1.5) -- (2.5, 0.5);
+% Edge new: y = 0.8x + 0.3
+\draw[gray!75, dashed] (1.0, 1.1) -- (1.5, 1.5);
+\draw[NavyBlue, very thick] (1.5, 1.5) -- (3.0, 2.7) -- (3.8, 3.6);
+
+\node[vdot, gray] at (2.4, 0.6) {};
+\node[vdot, NavyBlue] at (1.5, 1.5) {};
+\node[vdot, NavyBlue] at (3.0, 2.7) {};
+
+% Normal arrows
+\draw[NavyBlue, ->] (0.75, 2.25) -- (1.05, 2.55);
+\draw[NavyBlue, ->] (2.25, 2.1) -- (2.01, 2.4);
+\draw[NavyBlue, ->] (3.4, 3.15) -- (3.1, 3.42);
+
+\node[NavyBlue] at (2.0, 3.55) {\small <<чашка>> (I кат.)};
+\node at (2.25, -0.60) {\small (а) Построение огибающей};
+\end{scope}
+
+% Right panel: Scanline between cup and cap
+\begin{scope}[shift={(6.4, 0)}]
+\coordinate (Xa) at (0.654, 2.189);
+\coordinate (Xb) at (4.574, 2.205);
+
+% Shaded intersection polygon
+\fill[NavyBlue!15] (Xa) -- (1.1, 1.2) -- (2.8, 0.8) -- (4.4, 1.8) -- (Xb) -- (3.4, 3.3) -- (1.5, 3.1) -- cycle;
+
+% Dashed vertical scanlines
+\foreach \xv in {0.654, 1.1, 1.5, 2.8, 3.4, 4.4, 4.574} {
+    \draw[gray!55, dotted] (\xv, 0.4) -- (\xv, 3.6);
+}
+\draw[gray!75, ->] (0.0, 0.4) -- (5.3, 0.4) node[right] {\small$x$};
+\node[below] at (0.654, 0.4) {\small$a$};
+\node[below] at (4.574, 0.4) {\small$b$};
+
+% Polylines
+\draw[NavyBlue, very thick] (0.2, 3.2) -- (1.1, 1.2) -- (2.8, 0.8) -- (4.4, 1.8) -- (5.0, 3.2);
+\draw[red!75!black, very thick] (0.2, 1.7) -- (1.5, 3.1) -- (3.4, 3.3) -- (4.9, 1.9);
+
+\foreach \p in {(1.1, 1.2), (2.8, 0.8), (4.4, 1.8), (1.5, 3.1), (3.4, 3.3), (Xa), (Xb)} {
+    \node[vdot] at \p {};
+}
+\node[NavyBlue] at (2.1, 1.45) {\small$f_{\mathrm{low}}$};
+\node[red!75!black] at (2.4, 2.85) {\small$f_{\mathrm{high}}$};
+\node at (2.6, -0.60) {\small (б) Сканлайн: $f_{\mathrm{low}}(x) \le f_{\mathrm{high}}(x)$};
+\end{scope}
+\end{tikzpicture}
+\par\nopagebreak\smallskip
+\small\textit{Рис. 13.4. Алгоритм с разделением на две категории: выталкивание лишней прямой при построении <<чашки>> (слева) и пересечение огибающих заметающей прямой (справа).}
+\end{center}
+
+Приведём общую вспомогательную сортировку с удалением сонаправленных дублей и полный код сканлайна.
+
+\begin{lstlisting}[caption={Пересечение полуплоскостей методом двух огибающих и заметающей прямой}]
+std::vector<HalfPlane> prepareHalfPlanes(
+    const std::vector<HalfPlane>& input, double C) {
+    std::vector<HalfPlane> planes = input;
+    planes.push_back({1.0, 0.0, C});   // $x \ge -C$
+    planes.push_back({-1.0, 0.0, C});  // $x \le C$
+    planes.push_back({0.0, 1.0, C});   // $y \ge -C$
+    planes.push_back({0.0, -1.0, C});  // $y \le C$
+    for (auto& h : planes) h = h.normalized();
+
+    auto cmp = [](const HalfPlane& h1, const HalfPlane& h2) {
+        bool c1 = h1.isFirstCategory();
+        bool c2 = h2.isFirstCategory();
+        if (c1 != c2) return c1;
+        double cr = cross(h1.normal(), h2.normal());
+        if (std::abs(cr) > EPS) return cr > 0.0;
+        return h1.c < h2.c;
+    };
+    std::sort(planes.begin(), planes.end(), cmp);
+
+    std::vector<HalfPlane> uniq;
+    for (const auto& h : planes) {
+        if (!uniq.empty() &&
+            uniq.back().isFirstCategory() == h.isFirstCategory() &&
+            std::abs(cross(uniq.back().normal(), h.normal())) <= EPS) {
+            continue; // Оставляем только самую строгую (с меньшим $c$)
+        }
+        uniq.push_back(h);
+    }
+    return uniq;
+}
+
+std::vector<Point> intersectHalfPlanesScanline(
+    const std::vector<HalfPlane>& input, double C) {
+    auto planes = prepareHalfPlanes(input, C);
+
+    double x_min = -C, x_max = C;
+    std::vector<HalfPlane> cat1, cat2;
+    for (const auto& h : planes) {
+        if (std::abs(h.b) <= EPS) {
+            if (h.a > 0.0) x_min = std::max(x_min, -h.c / h.a);
+            else x_max = std::min(x_max, -h.c / h.a);
+        } else if (h.b > EPS) {
+            cat1.push_back(h);
+        } else {
+            cat2.push_back(h);
+        }
+    }
+    if (x_min > x_max + EPS) return {};
+
+    auto buildEnvelope = [](const std::vector<HalfPlane>& src) {
+        std::vector<HalfPlane> st;
+        for (const auto& h : src) {
+            while (st.size() >= 2 &&
+                   !h.contains(intersect(st[st.size() - 2], st.back()))) {
+                st.pop_back();
+            }
+            st.push_back(h);
+        }
+        return st;
+    };
+
+    auto cup = buildEnvelope(cat1);
+    auto cap = buildEnvelope(cat2);
+    std::reverse(cap.begin(), cap.end());
+
+    auto evalY = [](const HalfPlane& h, double x) {
+        return -(h.a * x + h.c) / h.b;
+    };
+    auto endX = [](const std::vector<HalfPlane>& env, size_t idx) {
+        return idx + 1 < env.size() ? intersect(env[idx], env[idx + 1]).x : 1e18;
+    };
+
+    size_t i = 0, j = 0;
+    while (i < cup.size() && endX(cup, i) <= x_min + EPS) ++i;
+    while (j < cap.size() && endX(cap, j) <= x_min + EPS) ++j;
+
+    std::vector<Point> lower, upper;
+    double cur_x = x_min;
+    while (cur_x <= x_max + EPS && i < cup.size() && j < cap.size()) {
+        double e1 = endX(cup, i);
+        double e2 = endX(cap, j);
+        double nxt_x = std::min({x_max, e1, e2});
+        if (nxt_x < cur_x - EPS) break;
+
+        double dl = evalY(cap[j], cur_x) - evalY(cup[i], cur_x);
+        double dr = evalY(cap[j], nxt_x) - evalY(cup[i], nxt_x);
+
+        auto addSlab = [&](double xl, double xr) {
+            lower.push_back({xl, evalY(cup[i], xl)});
+            lower.push_back({xr, evalY(cup[i], xr)});
+            upper.push_back({xl, evalY(cap[j], xl)});
+            upper.push_back({xr, evalY(cap[j], xr)});
+        };
+
+        if (dl >= -EPS && dr >= -EPS) {
+            addSlab(cur_x, nxt_x);
+        } else if (dl >= -EPS && dr < -EPS) {
+            double x_cross = cur_x + (nxt_x - cur_x) * (dl / (dl - dr));
+            addSlab(cur_x, x_cross);
+        } else if (dl < -EPS && dr >= -EPS) {
+            double x_cross = cur_x + (nxt_x - cur_x) * (-dl / (dr - dl));
+            addSlab(x_cross, nxt_x);
+        }
+
+        if (std::abs(nxt_x - e1) <= EPS && i + 1 < cup.size()) ++i;
+        if (std::abs(nxt_x - e2) <= EPS && j + 1 < cap.size()) ++j;
+        cur_x = nxt_x;
+        if (std::abs(cur_x - x_max) <= EPS) break;
+    }
+
+    if (lower.empty()) return {};
+    std::vector<Point> raw = std::move(lower);
+    for (size_t k = upper.size(); k-- > 0;) raw.push_back(upper[k]);
+
+    std::vector<Point> res;
+    for (const auto& pt : raw) {
+        Point d = res.empty() ? Point{} : pt - res.back();
+        if (res.empty() || dot(d, d) > EPS * EPS) res.push_back(pt);
+    }
+    if (res.size() > 1) {
+        Point d = res.front() - res.back();
+        if (dot(d, d) <= EPS * EPS) res.pop_back();
+    }
+    return res;
+}
+\end{lstlisting}
+
+\subsection{\texorpdfstring{Алгоритм за $O(n \log n)$: один проход с деком}{Алгоритм за O(n log n): один проход с деком}}
+
+Того же асимптотического времени $O(n \log n)$ можно добиться и без отдельного сканлайна, собирая замкнутую огибающую за один циклический проход по отсортированному списку полуплоскостей. Принципиальная разница в том, что начиная со II категории новая полуплоскость способна отсекать лишние стороны сразу с \emph{обоих} концов текущей цепи, поэтому вместо стека используется двусторонняя очередь (дек) $L$.
+
+Последовательно обрабатывая полуплоскости из объединённого отсортированного массива (сначала I категория, затем II), для очередной полуплоскости $H$ очищаем конец и начало дека:
+\begin{enumerate}
+\item пока $|L| \ge 2$ и $\bigl(\partial L_{|L|-2} \cap \partial L_{|L|-1}\bigr) \notin H$, выполняем \texttt{pop\_back()};
+\item пока $|L| \ge 2$ и $\bigl(\partial L_0 \cap \partial L_1\bigr) \notin H$, выполняем \texttt{pop\_front()};
+\item добавляем $H$ в конец дека (\texttt{push\_back(H)}).
+\end{enumerate}
+Пока идут полуплоскости I категории, начало дека гарантированно не страдает (как уже отмечалось выше, срабатывает только \texttt{pop\_back()}). А в конце всего цикла требуется заключительное <<смыкание по кругу>>: с конца дека удаляются грани, чья последняя вершина не лежит в $L.\mathrm{front}()$, и с начала "--- грани, чья первая вершина не лежит в $L.\mathrm{back}()$.
+
+\subsubsection{Три краевых случая при реализации}
+
+На бумаге идея с деком выглядит предельно короткой, но при аккуратной реализации всплывают три неприятные особенности, каждую из которых нужно обработать явно (рис.~13.5).
+
+\textbf{(а) Сонаправленные параллельные полуплоскости.} Если не отфильтровать их сразу после сортировки, алгоритм попытается пересечь две параллельные грани и упадёт при делении на нулевой определитель. Решение описано выше: нормируем $(a, b, c)$ на $\sqrt{a^2 + b^2}$ и из всех полуплоскостей с одинаковым направлением нормали оставляем одну "--- с минимальным значением $c$.
+
+\textbf{(б) Попытка пересечь противоположно направленные параллельные прямые.} После удаления сонаправленных дублей прямые $\partial H_1$ и $\partial H_2$ могут оказаться параллельными только при противоположных нормалях ($\vec{n}_2 = -\vec{n}_1$ после нормировки). Тогда неравенства имеют вид $a x + b y + c_1 \ge 0$ и $-a x - b y + c_2 \ge 0$, т.\,е.\ $-c_1 \le a x + b y \le c_2$:
+\begin{itemize}
+\item если $c_1 + c_2 < 0$, полуплоскости смотрят в разные стороны и не пересекаются, так что весь ответ сразу равен $\emptyset$;
+\item если $c_1 + c_2 = 0$, граничные прямые совпадают, пересечение имеет нулевую площадь и целиком лежит на одной прямой $a x + b y + c_1 = 0$. Если вырожденные ответы не отбрасываются, всю задачу достаточно свести к пересечению отрезков на этой одной прямой за $O(n)$;
+\item при $c_1 + c_2 > 0$ (полоса) благодаря четырём сторонам ограничивающего квадрата (их нормали идут с шагом $\pi/2 < \pi$) между $\partial H_1$ и $\partial H_2$ в деке всегда остаётся хотя бы одна промежуточная полуплоскость, так как граничная прямая $\partial H_1$ целиком лежит строго внутри $H_2$ и не позволяет вытолкнуть все промежуточные прямые.
+\end{itemize}
+
+\textbf{(в) Избыточная новая полуплоскость $H$.} Пусть текущие крайние прямые дека $L.\mathrm{front}()$ и $L.\mathrm{back}()$ уже замкнули угол меньше $\pi$ с обратной стороны, то есть $[\vec{n}_{\mathrm{back}}, \vec{n}_{\mathrm{front}}] > 0$, и новая полуплоскость $H$ проходит где-то <<за их вершиной>> $P = \partial L_{\mathrm{back}} \cap \partial L_{\mathrm{front}}$ так, что весь текущий многоугольник уже лежит внутри $H$. В этом случае ни $\partial L_{|L|-2} \cap \partial L_{|L|-1}$, ни $\partial L_0 \cap \partial L_1$ не отсекаются, поэтому циклы \texttt{pop\_back()} и \texttt{pop\_front()} ничего не удалят "--- и $H$ попадёт в дек лишней, породив на следующем шаге фантомные вершины вне $\partial L_{\mathrm{front}}$!
+
+Чтобы это предотвратить, достаточно проверить условие $P \in H$ до начала циклов удаления. Действительно, из $[\vec{n}_{\mathrm{back}}, \vec{n}_{\mathrm{front}}] > 0$ и монотонного порядка углов следует, что нормаль $\vec{n}_H$ попадает внутрь острого угла между $\vec{n}_{\mathrm{back}}$ и $\vec{n}_{\mathrm{front}}$: $\vec{n}_H = \lambda_1 \vec{n}_{\mathrm{back}} + \lambda_2 \vec{n}_{\mathrm{front}}$ при некоторых $\lambda_1, \lambda_2 > 0$. Тогда для любой точки $X$ текущего многоугольника ($H_{\mathrm{back}}(X) \ge 0$, $H_{\mathrm{front}}(X) \ge 0$) имеем
+\[
+H(X) = H(P) + \lambda_1 H_{\mathrm{back}}(X) + \lambda_2 H_{\mathrm{front}}(X) \ge H(P),
+\]
+так что из одного неравенства $H(P) \ge 0$ вытекает $X \in H$ для всего многоугольника, и полуплоскость $H$ можно сразу пропустить.
+
+\begin{note}
+Ещё одна ловушка возникает, когда новая полуплоскость отсекает сразу весь текущий многоугольник целиком: циклы удаления могут вытолкнуть из дека все грани кроме одной или нескольких, после чего угол между соседними в деке нормалями становится $\ge \pi$. Проверка на заключительном этапе, что в итоговом циклическом списке для всех соседних пар $[\vec{n}_i, \vec{n}_{i+1}] > 0$ (и $|L| \ge 3$), полностью отсекает такие ложные конфигурации. Из-за обилия этих деталей на практике часто предпочитают либо $O(n^2)$ (при небольших $n$), либо алгоритм с двумя огибающими и сканлайном, оставляя реализацию с деком для заранее отлаженного шаблона.
+\end{note}
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth, scale=0.92]
+\tikzstyle{vdot}=[circle, fill=black, inner sep=1.4pt]
+
+% (b) Opposite parallel planes (disjoint)
+\begin{scope}[shift={(0, 0)}]
+\fill[NavyBlue!12] (0.3, 0.2) rectangle (1.4, 3.0);
+\fill[red!10] (3.0, 0.2) rectangle (4.1, 3.0);
+\draw[NavyBlue, very thick] (1.4, 0.2) -- (1.4, 3.0);
+\draw[red!75!black, very thick] (3.0, 0.2) -- (3.0, 3.0);
+\draw[NavyBlue, thick, ->] (1.4, 1.6) -- (0.7, 1.6) node[above] {\small$\vec{n}_1$};
+\draw[red!75!black, thick, ->] (3.0, 1.6) -- (3.7, 1.6) node[above] {\small$\vec{n}_2$};
+\node[NavyBlue] at (0.85, 2.5) {\small$H_1$};
+\node[red!75!black] at (3.55, 2.5) {\small$H_2$};
+\node at (2.2, 1.6) {\small$\emptyset$};
+\node at (2.2, -0.35) {\small (б) Встречные параллельные};
+\end{scope}
+
+% (c) Redundant H behind P = L.front() cap L.back()
+\begin{scope}[shift={(7.6, 0)}]
+\coordinate (P) at (2.5, 2.75);
+% Polygon closed below by front, bottom edges, back
+\coordinate (Q1) at (1.1, 1.0);
+\coordinate (Q2) at (1.9, 0.35);
+\coordinate (Q3) at (3.4, 0.45);
+\coordinate (Q4) at (3.9, 1.25);
+
+\fill[NavyBlue!15] (P) -- (Q1) -- (Q2) -- (Q3) -- (Q4) -- cycle;
+\draw[NavyBlue, very thick] (P) -- (Q1) -- (Q2) -- (Q3) -- (Q4) -- (P);
+
+% Extensions past P
+\draw[gray!70, dashed] (P) -- (2.92, 3.275);
+\draw[gray!70, dashed] (P) -- (2.08, 3.20);
+
+% Redundant plane H above P with downward normal
+\draw[red!75!black, very thick] (0.5, 3.45) -- (4.6, 3.25);
+\draw[red!75!black, thick, ->] (3.6, 3.3) -- (3.57, 2.65) node[right] {\small$H$};
+\node[above left, red!75!black] at (1.3, 3.42) {\small$\partial H$};
+
+\node[vdot] at (P) {};
+\node at (2.5, 2.38) {\small$P$};
+\node[left] at (1.75, 1.85) {\small$\partial L_{\mathrm{front}}$};
+\node[right] at (3.29, 1.95) {\small$\partial L_{\mathrm{back}}$};
+\node at (2.55, -0.35) {\small (в) Избыточная полуплоскость $H$ ($P \in H$)};
+\end{scope}
+\end{tikzpicture}
+\par\nopagebreak\smallskip
+\small\textit{Рис. 13.5. Краевые случаи алгоритма с деком: непересекающиеся противоположные полуплоскости (слева) и пропуск избыточной полуплоскости $H$ через проверку вершины $P = \partial L_{\mathrm{back}} \cap \partial L_{\mathrm{front}}$ (справа).}
+\end{center}
+
+Завершим изложение полной реализацией алгоритма с деком, включая обработку вырожденного случая совпадения прямых на одной прямой.
+
+\begin{lstlisting}[caption={Однопроходный алгоритм пересечения полуплоскостей с деком}]
+std::vector<Point> solveOnLine(
+    const HalfPlane& base, const std::vector<HalfPlane>& planes) {
+    Point p0 = {-base.a * base.c, -base.b * base.c};
+    Point dir = {-base.b, base.a};
+    double t_min = -1e18, t_max = 1e18;
+    for (const auto& h : planes) {
+        double denom = dot(h.normal(), dir);
+        double num = h.eval(p0);
+        if (std::abs(denom) <= EPS) {
+            if (num < -EPS) return {};
+        } else if (denom > 0.0) {
+            t_min = std::max(t_min, -num / denom);
+        } else {
+            t_max = std::min(t_max, -num / denom);
+        }
+    }
+    if (t_min > t_max + EPS) return {};
+    if (std::abs(t_max - t_min) <= EPS) return {p0 + dir * t_min};
+    return {p0 + dir * t_min, p0 + dir * t_max};
+}
+
+std::vector<Point> intersectHalfPlanesDeque(
+    const std::vector<HalfPlane>& input, double C) {
+    auto planes = prepareHalfPlanes(input, C);
+    std::deque<HalfPlane> dq;
+
+    for (const auto& h : planes) {
+        // Проблема (в): новая полуплоскость $H$ избыточна
+        if (dq.size() >= 2 &&
+            cross(dq.back().normal(), dq.front().normal()) > EPS &&
+            h.contains(intersect(dq.back(), dq.front()))) {
+            continue;
+        }
+        while (dq.size() >= 2 &&
+               !h.contains(intersect(dq[dq.size() - 2], dq.back()))) {
+            dq.pop_back();
+        }
+        while (dq.size() >= 2 &&
+               !h.contains(intersect(dq[0], dq[1]))) {
+            dq.pop_front();
+        }
+        // Проблема (б): встречные параллельные полуплоскости
+        if (!dq.empty() && std::abs(cross(dq.back().normal(), h.normal())) <= EPS) {
+            if (dq.back().c + h.c < -EPS) return {};
+            if (std::abs(dq.back().c + h.c) <= EPS) return solveOnLine(h, planes);
+        }
+        dq.push_back(h);
+    }
+
+    // Финальное смыкание начала и конца дека по кругу
+    while (dq.size() >= 3) {
+        bool changed = false;
+        if (std::abs(cross(dq[dq.size() - 2].normal(), dq.back().normal())) <= EPS ||
+            !dq.front().contains(intersect(dq[dq.size() - 2], dq.back()))) {
+            dq.pop_back();
+            changed = true;
+        } else if (std::abs(cross(dq[0].normal(), dq[1].normal())) <= EPS ||
+                   !dq.back().contains(intersect(dq[0], dq[1]))) {
+            dq.pop_front();
+            changed = true;
+        }
+        if (!changed) break;
+    }
+
+    if (dq.size() == 2 && std::abs(cross(dq[0].normal(), dq[1].normal())) <= EPS) {
+        if (dq[0].c + dq[1].c < -EPS) return {};
+        if (std::abs(dq[0].c + dq[1].c) <= EPS) return solveOnLine(dq[0], planes);
+    }
+    if (dq.size() < 3) return {};
+
+    for (size_t i = 0; i < dq.size(); ++i) {
+        const auto& cur = dq[i];
+        const auto& nxt = dq[(i + 1) % dq.size()];
+        double cr = cross(cur.normal(), nxt.normal());
+        if (cr <= EPS) {
+            if (std::abs(cr) <= EPS && dot(cur.normal(), nxt.normal()) < 0.0) {
+                if (cur.c + nxt.c < -EPS) return {};
+                if (std::abs(cur.c + nxt.c) <= EPS) return solveOnLine(cur, planes);
+            }
+            return {};
+        }
+    }
+
+    std::vector<Point> res;
+    for (size_t i = 0; i < dq.size(); ++i) {
+        Point pt = intersect(dq[i], dq[(i + 1) % dq.size()]);
+        Point d = res.empty() ? Point{} : pt - res.back();
+        if (res.empty() || dot(d, d) > EPS * EPS) res.push_back(pt);
+    }
+    if (res.size() > 1) {
+        Point d = res.front() - res.back();
+        if (dot(d, d) <= EPS * EPS) res.pop_back();
+    }
+    return res;
+}
+\end{lstlisting}
